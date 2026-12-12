@@ -22,27 +22,22 @@ public static class KataHost
     public static BaseAppOptions Options => new(AppIdValue, "Kata", typeof(KataHost).Assembly)
     {
         Migrations = [Migrations],
-        Description = new Localized("A small list of things to remember.", "Eine kleine Liste von Dingen, die man nicht vergessen will."),
-        Icon = "bookmark",
-        // the file part (decision 407): a person keeps files, attaches them to an entry and shares one by link; the page /files is in the menu
-        Files = new FilesOptions(),
-        // the one setting of the list: the person's own filter, which is also the default of the "open only" choice
-        Settings = [SettingRule.Bool("items.hideDone", SettingScope.Person)],
-        // the menu: the list, and the settings at the foot (and in the person menu)
+        Description = new Localized("Learn Indonesian from German, a few minutes a day.", "Indonesisch aus dem Deutschen lernen, ein paar Minuten am Tag."),
+        Icon = "book",
+        // the menu: the four places of Kata, and the settings at the foot (and in the person menu)
         Places =
         [
-            new("/overview", "nav.overview", "activity", "items.read"),
-            new("/", "nav.items", "list", "items.read"),
-            new("/timeline", "nav.timeline", "calendar", "items.read"),
-            new("/ask", "nav.ask", "spark", "items.read"),
-            new(FilePaths.List, "nav.files", "folder", Permissions.Session),
+            new("/", "nav.today", "calendar", "words.read"),
+            new("/learn", "nav.learn", "book", "words.read"),
+            new("/words", "nav.words", "list", "words.read"),
+            new("/progress", "nav.progress", "activity", "words.read"),
             new("/settings", "settings.title", "sliders", Permissions.Session, Foot: true),
         ],
         Roles =
         [
             new(Roles.Admin, new Localized("Administrator", "Administration")),
-            new("member", new Localized("Member", "Mitglied"), ["items.read", "items.write"]),
-            new("viewer", new Localized("Viewer", "Leser"), ["items.read"]),
+            new("member", new Localized("Member", "Mitglied"), ["words.read"]),
+            new("viewer", new Localized("Viewer", "Leser"), ["words.read"]),
         ],
     };
 
@@ -71,17 +66,6 @@ public static class KataHost
         var app = builder.Build();
         app.UseBase();
         app.MapBase();
-        // the live channel as an app uses it: a stream of "the list changed" for the person who asks, and a write that publishes it (the notification after a committed write, in this process)
-        app.MapLiveStream("/api/live/items", "items.read", caller => "items:" + caller.UserId);
-        var live = app.Services.GetRequiredService<LiveHub>();
-        app.Services.GetRequiredService<WriteNotifier>().Subscribe(done =>
-        {
-            if (done.UserId is { } user && done.Service.Namespace == typeof(KataHost).Namespace + ".Items" && done.Service.Name is "CreateItem" or "UpdateItem" or "DeleteItem" or "SetItemDone" or "DeleteItems" or "ApiCreateItem")
-            {
-                live.Publish("items:" + user, "changed");
-                live.PublishRegion("items:" + user, "counts");
-            }
-        });
         return app;
     }
 
@@ -89,6 +73,8 @@ public static class KataHost
     public static async Task StartAsync(WebApplication app)
     {
         await app.StartBaseAsync();
+        // the starter words come in after the migrations (idempotent: a second start changes nothing)
+        await Kata.Words.StarterImportAtStart.RunAsync(app.Services.GetRequiredService<Npgsql.NpgsqlDataSource>());
         await app.StartAsync();
     }
 }

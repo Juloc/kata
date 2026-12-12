@@ -1,0 +1,95 @@
+using Base.Core;
+using Base.Ui;
+
+namespace Kata.Words;
+
+/// <summary>The topic chips of the list: "All" and one chip per topic with its name in the person's language and its count. Written by a component because the language is known when it is written (the page's frame is made before).</summary>
+internal sealed class TopicChips(IReadOnlyList<TopicRow> topics, string? current, Func<string?, string> address) : IComponent
+{
+    public void Write(ref Html h)
+    {
+        var en = h.Texts.Language == "en";
+        var total = 0;
+        foreach (var t in topics) total += t.Count;
+        var chips = new Chip[topics.Count + 1];
+        chips[0] = new Chip(address(null), "words.topic.all", On: current is null, Count: total);
+        for (var i = 0; i < topics.Count; i++)
+            chips[i + 1] = new Chip(address(topics[i].Slug), null, On: topics[i].Slug == current, Text: en ? topics[i].NameEn : topics[i].NameDe, Count: topics[i].Count);
+        new Chips("words.topics", chips).Write(ref h);
+    }
+}
+
+/// <summary>
+/// The word list, as an explorer table (decision 421) in the form of the owner's picture: a search in the Indonesian or the German word (the server asks, so all 570 words are searched, not the page on
+/// the screen), the chips of the topics, the words by cursor in the order of the Indonesian word, each with the speaker; wide it is a table (Indonesisch, Deutsch, Thema) and a click on a row opens the word's
+/// panel beside it (<c>?panel=&lt;id&gt;</c> writes it on the page itself, which is what works without script). A place for the strength mark is kept; it comes with the learning data.
+/// The sources (the licence the words ask to be named under) are one link below the list.
+/// </summary>
+[Page("/words", "words.read")]
+public sealed class WordsPage(ReadWords readList, ReadWord readOne) : Page
+{
+    private WordList _list = new(new Page<WordRow>([], null), []);
+    private string _query = "";
+    private string? _topic;
+    private WordDetail? _open;
+
+    private static readonly Column<WordRow>[] Columns =
+    [
+        new("words.col.indonesian", static (ref Html h, WordRow r) => { h.Open(Tag.Strong); h.Text(r.Indonesian); h.Close(Tag.Strong); }) { Link = static (ref Html h, WordRow r) => h.SetUrl(Attr.Href, "/words?panel=", r.Id) },
+        new("words.col.german", static (ref Html h, WordRow r) => h.Text(r.German)),
+        new("words.col.topic", static (ref Html h, WordRow r) => h.Text(WordWords.TopicName(ref h, r))) { From = ColumnFrom.M, PhoneHide = true },
+    ];
+
+    public override async ValueTask Load(PageContext c)
+    {
+        _query = (c.Query("q") ?? "").Trim();
+        if (_query.Length > 100) _query = _query[..100];
+        var topic = (c.Query("topic") ?? "").Trim();
+        _topic = topic.Length is > 0 and <= 40 ? topic : null;
+        var result = await c.Run(readList, new WordsQuery(c.Query("after"), PageRequest.DefaultLimit, _query.Length == 0 ? null : _query, _topic));
+        if (!result.Ok) { c.Fail(result.Error!); return; }
+        _list = result.Value;
+        // the panel the address asks for: the same service and permission as the panel's own part; no id or an unknown one shows no panel and no error
+        if (Ids.TryParse(c.Query(TablePanel<WordRow>.Query), out var openId) && await c.Run(readOne, openId) is { Ok: true } one) _open = one.Value;
+    }
+
+    /// <summary>The address of this list with its search and topic kept (and a cursor, for the next page).</summary>
+    private string Address(string? topic, string? after)
+    {
+        var parts = new List<string>(3);
+        if (_query.Length > 0) parts.Add("q=" + Uri.EscapeDataString(_query));
+        if (topic is not null) parts.Add("topic=" + Uri.EscapeDataString(topic));
+        if (after is not null) parts.Add("after=" + after);
+        return parts.Count == 0 ? "/words" : "/words?" + string.Join('&', parts);
+    }
+
+    public override void Define(PageBody page)
+    {
+        page.Title("words.title").Sub("words.sub");
+        var filtered = _query.Length > 0 || _topic is not null;
+        IComponent empty = filtered ? new EmptyState(Ic.Search, "words.none.title", "words.none.text") : new EmptyState(Ic.Book, "words.empty.title", "words.empty.text");
+        List<(string, string)> keep = [];
+        if (_topic is not null) keep.Add(("topic", _topic));
+        var bar = new El(Tag.Div,
+            new Toolbar("words.search", "/words") { SearchValue = _query, SearchPlaceholderKey = "words.search", Keep = keep },
+            new TopicChips(_list.Topics, _topic, slug => Address(slug, null))).Class("table-bar-head");
+        var shown = new El(Tag.Div, new Say("table.shown", ("n", _list.Words.Items.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))), new Pager(_list.Words.Next is { } next ? Address(_topic, next) : null)).Class("table-foot-row");
+        var openId = _open?.Word.Id;
+        page.Add(new Table<WordRow>(_list.Words.Items, Columns, "words.empty.title")
+        {
+            LabelKey = "words.title",
+            Explorer = true,
+            Key = "words",
+            Head = bar,
+            Foot = shown,
+            // a click on a row shows the word beside the list (script); the link of the Indonesian word is the way without it
+            Panel = new TablePanel<WordRow>("/words/", "/panel", static r => r.Id) { IsOpen = r => r.Id == openId },
+            Empty = empty,
+            // the speaker of every row in the same place; the place left of it is for the strength mark (learning step)
+            Actions = static (ref Html h, WordRow r) => SpeakButton.Write(ref h, r.Indonesian),
+        });
+        page.Add(new SpeakHint());
+        if (_open is { } word) page.Add(WordPanel.Build(word, Address(_topic, null)));
+        page.Add(new El(Tag.P, new LinkButton("/words/sources", "words.sources", ButtonKind.Quiet) { IconName = Ic.Info }).Class("words-sources"));
+    }
+}
