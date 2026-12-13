@@ -13,9 +13,9 @@ public sealed class ReadSources : Service<None, IReadOnlyList<SourceRow>>
     public override ServiceInfo Info => new(Op.Read, "words.read");
 
     protected override async ValueTask<Result<IReadOnlyList<SourceRow>>> Run(Call<None> c) =>
-        (IReadOnlyList<SourceRow>)await c.Sql.QueryAsync("""
+        (await c.Sql.QueryAsync("""
             select s.key, s.name, s.licence, s.url, s.attribution, count(w.id)::int
             from sources s left join words w on w.source = s.key
             group by s.key order by s.key
-            """, r => new SourceRow(r.GetString(0), r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3), r.GetString(4), r.GetInt32(5)), c.Ct);
+            """, r => new SourceRow(r.GetString(0), r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3), r.GetString(4), r.GetInt32(5)), c.Ct)).ToArray();
 }

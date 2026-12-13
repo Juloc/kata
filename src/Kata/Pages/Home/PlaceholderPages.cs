@@ -16,6 +16,7 @@ internal static class Coming
 [Page("/", "words.read")]
 public sealed class TodayPage : Page
 {
+    public override ValueTask Load(PageContext c) => ValueTask.CompletedTask;
     public override void Define(PageBody page) => Coming.Fill(page, "nav.today", Ic.Calendar);
 }
 
@@ -23,6 +24,7 @@ public sealed class TodayPage : Page
 [Page("/learn", "words.read")]
 public sealed class LearnPage : Page
 {
+    public override ValueTask Load(PageContext c) => ValueTask.CompletedTask;
     public override void Define(PageBody page) => Coming.Fill(page, "nav.learn", Ic.Book);
 }
 
@@ -30,5 +32,6 @@ public sealed class LearnPage : Page
 [Page("/progress", "words.read")]
 public sealed class ProgressPage : Page
 {
+    public override ValueTask Load(PageContext c) => ValueTask.CompletedTask;
     public override void Define(PageBody page) => Coming.Fill(page, "nav.progress", Ic.Activity);
 }

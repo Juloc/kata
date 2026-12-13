@@ -15,7 +15,7 @@
     for (var i = 0; i < list.length; i++) {
       var l = (list[i].lang || '').replace('_', '-').toLowerCase();
       if (l === lang.toLowerCase()) { exact = list[i]; break; }
-      if (!close && (l.slice(0, 2) === base || l.slice(0, 3) === 'in-')) close = list[i];     // some systems name Indonesian "in"
+      if (!close && (l.slice(0, 2) === base || (base === 'id' && l.slice(0, 3) === 'in-'))) close = list[i];     // some systems name Indonesian "in"
     }
     return exact || close;
   }
