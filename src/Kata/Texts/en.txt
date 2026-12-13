@@ -37,3 +37,36 @@ sources.words = Words
 sources.back = Back to the words
 
 connect.scope.demo = Read the demo (the start app has nothing behind it; this only shows how an app words a right)
+
+# the three short lessons
+lesson.aussprache.title = Pronunciation
+lesson.zahlen.title = Numbers 1 to 10
+lesson.begruessung.title = Greetings
+lesson.step_of = Step {n} of {total}
+lesson.next = Next
+lesson.check = Check
+lesson.answer = Your answer
+lesson.option = {text}
+lesson.q.hear = Listen. What does the word mean?
+lesson.q.choose = What does this word mean?
+lesson.q.type = How do you say this in Indonesian?
+lesson.right = Right.
+lesson.wrong = Not quite. The answer is: {answer}
+lesson.almost = Almost right. The answer is: {answer}
+lesson.done.title = Lesson finished
+lesson.done.text = Well done. The lesson is remembered as done.
+lesson.done.back = Back to Today
+lesson.err.lesson_unknown = There is no such lesson.
+lesson.aussprache.c = c sounds like "ch" in "church".
+lesson.aussprache.j = j sounds like "j" in "jungle".
+lesson.aussprache.ng = ng is one sound as in "sing". It can also start a word or stand before a vowel.
+lesson.aussprache.ny = ny sounds like "ni" in "onion" or the Spanish "ñ".
+lesson.aussprache.sy = sy sounds like "sh" in "shoe".
+lesson.aussprache.kh = kh sounds like the throaty "ch" in Scottish "loch".
+lesson.aussprache.e = e is mostly a short, weak sound like the "a" in "about". Sometimes it is open as in "bed".
+lesson.zahlen.one = The numbers one to five.
+lesson.zahlen.two = The numbers six to ten.
+lesson.begruessung.day = Hello and the greetings for morning and day.
+lesson.begruessung.evening = The greetings for evening and night.
+lesson.begruessung.thanks = Thank you and the answer to it.
+lesson.begruessung.how = This is how you ask how someone is, and how you answer: "baik" means "good".
