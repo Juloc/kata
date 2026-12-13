@@ -9,6 +9,8 @@ namespace Kata.Logic.Learning;
 /// </summary>
 public static class ReviewWrite
 {
+    private static DateTimeOffset Micro(DateTimeOffset t) => new(t.Ticks - t.Ticks % 10, t.Offset);
+
     public static CardState StateOf(CardRow? card, DateTimeOffset now) =>
         card is null ? CardState.New(now) : new CardState(card.Stability, card.Difficulty, card.Due, card.Lapses, card.Reps, card.LastReview);
 
@@ -33,7 +35,9 @@ public static class ReviewWrite
             """, ct, Guid.CreateVersion7(), user, word, now);
         // the row is locked, so two answers of one card (two devices) are written one after the other
         var card = (await tx.QueryAsync("select id, word, difficulty, stability, due_at, reps, lapses, last_review_at from cards where user_id = $1 and word = $2 and skill = 'write' for update", Map, ct, user, word))[0];
+        now = Micro(now);       // the database keeps microseconds: the answer of a repeat must equal the first answer
         var next = Fsrs.Review(StateOf(card, now), rating, now);
+        next = next with { Due = Micro(next.Due) };
         await tx.ExecAsync("""
             update cards set difficulty = $3, stability = $4, due_at = $5, reps = $6, lapses = $7, state = $8, last_review_at = $9
             where id = $1 and user_id = $2
