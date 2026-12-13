@@ -24,7 +24,7 @@ public class LearningServiceTests
     {
         await using var cmd = kit.App.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand(sql);
         foreach (var a in args) cmd.Parameters.Add(new NpgsqlParameter { Value = a });
-        return (long)(await cmd.ExecuteScalarAsync())!;
+        return Convert.ToInt64(await cmd.ExecuteScalarAsync());
     }
 
     private static async Task Exec(AppKit kit, string sql, params object[] args)
