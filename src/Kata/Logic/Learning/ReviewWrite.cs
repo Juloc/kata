@@ -30,10 +30,12 @@ public static class ReviewWrite
     /// with <see cref="ReviewOutcome.Repeated"/> true; its <c>Due</c> is the card's due time now (the first due time is not stored, so after later reviews it can be a later one). The same id for another word
     /// is a <see cref="ErrorKind.Conflict"/> with <see cref="EventOfOtherWord"/>, and nothing is written.
     /// </summary>
-    public static async ValueTask<Result<ReviewOutcome>> Write(SqlTx tx, Guid user, Guid word, Guid eventId, Rating rating, string given, bool correct, int ms, DateTimeOffset now, CancellationToken ct)
+    public static async ValueTask<Result<ReviewOutcome>> Write(SqlTx tx, Guid user, WordWithAnswers wordRow, Guid eventId, Rating rating, string given, bool correct, int ms, DateTimeOffset now, DateTimeOffset dayStart, CancellationToken ct)
     {
+        var word = wordRow.Id;
         // a repeat is found before anything is made (no card row for a word that only a wrong repeat names)
         if (await Stored(tx, user, word, eventId, ct) is { } known) return known;
+        if (await NotAllowed(tx, user, wordRow, now, dayStart, ct) is { } refused) return refused;
 
         await tx.ExecAsync("""
             insert into cards (id, user_id, word, due_at) values ($1, $2, $3, $4)
@@ -57,6 +59,27 @@ public static class ReviewWrite
             where id = $1 and user_id = $2
             """, ct, card.Id, user, next.Difficulty, next.Stability, next.Due, next.Reps, next.Lapses, next.Stability < 3 ? "learning" : "review", now);
         return new ReviewOutcome(rating, correct, next.Due, false);
+    }
+
+    /// <summary>The code of the error when a word is neither due nor a new word within the day's limit.</summary>
+    public const string NotDue = "review.not_due";
+
+    /// <summary>
+    /// A review is only for a card that is due now (or a problem word not seen today: <see cref="SessionOrder.LeechLapses"/>) or a word with no card yet that the day's limit of new words still allows and
+    /// that can be asked at all. Else <see cref="NotDue"/>. Own data only, so a person can only do harm to their own memory, but the limit and the plan then mean something.
+    /// </summary>
+    private static async ValueTask<Error?> NotAllowed(SqlTx tx, Guid user, WordWithAnswers word, DateTimeOffset now, DateTimeOffset dayStart, CancellationToken ct)
+    {
+        var card = await LoadCard(tx, user, word.Id, ct);
+        if (card is not null)
+        {
+            var problem = card.Lapses >= SessionOrder.LeechLapses && (card.LastReview is null || card.LastReview < dayStart);
+            return card.Due <= now || problem ? null : Error.Conflict(NotDue, "This card is not due.");
+        }
+        if (!ExerciseMaker.IsUsable(word)) return Error.Conflict(NotDue, "This word cannot be asked.");
+        var limit = (await tx.QueryAsync("select new_per_day from learner_settings where user_id = $1", r => r.GetInt32(0), ct, user)) is [var own] ? own : LearnerSettings.DefaultNewPerDay;
+        var started = (await tx.QueryAsync(TodaySql.NewToday, r => r.GetInt32(0), ct, user, dayStart))[0];
+        return started < limit ? null : Error.Conflict(NotDue, "The new words of today are done.");
     }
 
     /// <summary>The result of an id that was written already (a repeat), an error when it was written for another word, null when the id is new.</summary>

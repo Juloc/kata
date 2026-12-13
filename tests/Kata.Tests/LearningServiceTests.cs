@@ -48,7 +48,7 @@ public class LearningServiceTests
     public async Task The_same_client_event_id_twice_writes_one_review()
     {
         await using var kit = await AppKit.StartAsync();
-        var (id, token) = await kit.AddPersonAsync("Learner One", "member");
+        var (id, token) = await kit.AddPersonAsync("Learner One", "admin");
         var (word, answer) = await AWord(kit);
         var e = Guid.CreateVersion7();
 
@@ -63,7 +63,8 @@ public class LearningServiceTests
         Assert.Equal(1, await Count(kit, "select reps from cards where user_id = $1", id));
         Assert.Equal(Fsrs.Version, await Scheduler(kit, id));
 
-        // a wrong answer sent twice is one review too
+        // a wrong answer sent twice is one review too (the card is made due first: a card that is not due is refused)
+        await Exec(kit, "update cards set due_at = now() - interval '1 minute' where user_id = $1", id);
         var w = Guid.CreateVersion7();
         var check = new CheckAnswerInput(word, "zzzzzz", w);
         await As(kit, token, Svc<CheckAnswer>(kit), check);
@@ -84,8 +85,8 @@ public class LearningServiceTests
     public async Task A_person_never_reads_or_rates_the_card_of_another_person()
     {
         await using var kit = await AppKit.StartAsync();
-        var (a, tokenA) = await kit.AddPersonAsync("Learner A", "member");
-        var (b, tokenB) = await kit.AddPersonAsync("Learner B", "member");
+        var (a, tokenA) = await kit.AddPersonAsync("Learner A", "admin");
+        var (b, tokenB) = await kit.AddPersonAsync("Learner B", "admin");
         var (word, answer) = await AWord(kit);
         var e = Guid.CreateVersion7();
         Assert.True((await As(kit, tokenA, Svc<RateCard>(kit), new RateCardInput(word, e, answer, Rating.Easy))).Ok);
@@ -115,7 +116,7 @@ public class LearningServiceTests
     public async Task A_wrong_answer_is_rated_Again_automatically()
     {
         await using var kit = await AppKit.StartAsync();
-        var (id, token) = await kit.AddPersonAsync("Learner Wrong", "member");
+        var (id, token) = await kit.AddPersonAsync("Learner Wrong", "admin");
         var (word, answer) = await AWord(kit);
 
         var wrong = await As(kit, token, Svc<CheckAnswer>(kit), new CheckAnswerInput(word, "zzzzzz", Guid.CreateVersion7(), 1200));
@@ -132,7 +133,8 @@ public class LearningServiceTests
         Assert.True(right.Value.HardDue < right.Value.GoodDue && right.Value.GoodDue < right.Value.EasyDue);
         Assert.Equal(1, await Count(kit, "select count(*) from reviews where user_id = $1", id));
 
-        // a wrong answer cannot be rated better than Again, whatever the page sends
+        // a wrong answer cannot be rated better than Again, whatever the page sends (the card is due again first)
+        await Exec(kit, "update cards set due_at = now() - interval '1 minute' where user_id = $1", id);
         var forced = await As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), "zzzzzz", Rating.Easy));
         Assert.Equal(Rating.Again, forced.Value.Rating);
         Assert.False(forced.Value.Correct);
@@ -146,7 +148,7 @@ public class LearningServiceTests
     public async Task A_new_card_is_chosen_from_four_and_a_strong_card_is_typed()
     {
         await using var kit = await AppKit.StartAsync();
-        var (id, token) = await kit.AddPersonAsync("Learner Mode", "member");
+        var (id, token) = await kit.AddPersonAsync("Learner Mode", "admin");
 
         var first = await As(kit, token, Svc<NextCard>(kit), default(None));
         Assert.True(first.Ok && !first.Value.Done);
@@ -180,7 +182,7 @@ public class LearningServiceTests
     public async Task The_daily_limit_of_new_words_ends_the_session()
     {
         await using var kit = await AppKit.StartAsync();
-        var (_, token) = await kit.AddPersonAsync("Learner Limit", "member");
+        var (_, token) = await kit.AddPersonAsync("Learner Limit", "admin");
         Assert.True((await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettings(NewPerDay: 1))).Ok);
         var today = await As(kit, token, Svc<ReadToday>(kit), default(None));
         Assert.Equal(1, today.Value.New);
@@ -199,7 +201,7 @@ public class LearningServiceTests
     public async Task Settings_out_of_range_are_rejected_with_every_wrong_field()
     {
         await using var kit = await AppKit.StartAsync();
-        var (_, token) = await kit.AddPersonAsync("Learner Settings", "member");
+        var (_, token) = await kit.AddPersonAsync("Learner Settings", "admin");
 
         var defaults = await As(kit, token, Svc<ReadLearnerSettings>(kit), default(None));
         Assert.Equal(new LearnerSettings(10, 10, true, 1.0), defaults.Value);
@@ -234,7 +236,7 @@ public class LearningServiceTests
     public async Task Today_counts_the_day_of_the_zone_of_the_person()
     {
         await using var kit = await AppKit.StartAsync();
-        var (id, token) = await kit.AddPersonAsync("Learner Zone", "member");
+        var (id, token) = await kit.AddPersonAsync("Learner Zone", "admin");
         // one of these two zones is on another calendar day than UTC at any moment
         var now = DateTimeOffset.UtcNow;
         var zone = TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById("Pacific/Kiritimati")).Date != now.UtcDateTime.Date ? "Pacific/Kiritimati" : "Pacific/Pago_Pago";
@@ -262,7 +264,7 @@ public class LearningServiceTests
     public async Task A_word_that_cannot_be_asked_never_takes_a_new_word_slot()
     {
         await using var kit = await AppKit.StartAsync();
-        var (_, token) = await kit.AddPersonAsync("Learner Unsafe", "member");
+        var (_, token) = await kit.AddPersonAsync("Learner Unsafe", "admin");
         var hotel = await AddWord(kit, "a-test-hotel", "hotel", "Hotel");     // the same in both languages: the answer stands in the prompt
         Assert.True((await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettings(NewPerDay: 1))).Ok);
 
@@ -277,7 +279,7 @@ public class LearningServiceTests
     public async Task A_retired_word_does_not_block_the_session_or_the_count()
     {
         await using var kit = await AppKit.StartAsync();
-        var (id, token) = await kit.AddPersonAsync("Learner Retired", "member");
+        var (id, token) = await kit.AddPersonAsync("Learner Retired", "admin");
         var (word, answer) = await AWord(kit);
         Assert.True((await As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), answer, Rating.Good))).Ok);
         await Exec(kit, "update cards set due_at = now() - interval '1 day' where user_id = $1", id);
@@ -294,7 +296,7 @@ public class LearningServiceTests
     public async Task An_answer_id_used_for_another_word_is_a_conflict_and_writes_nothing()
     {
         await using var kit = await AppKit.StartAsync();
-        var (id, token) = await kit.AddPersonAsync("Learner Reuse", "member");
+        var (id, token) = await kit.AddPersonAsync("Learner Reuse", "admin");
         var (word, answer) = await AWord(kit);
         var other = await AddWord(kit, "a-test-other", "lainnya", "anderes");
         var e = Guid.CreateVersion7();
@@ -313,7 +315,7 @@ public class LearningServiceTests
     public async Task Two_answers_with_one_id_at_once_write_one_review()
     {
         await using var kit = await AppKit.StartAsync();
-        var (id, token) = await kit.AddPersonAsync("Learner Race", "member");
+        var (id, token) = await kit.AddPersonAsync("Learner Race", "admin");
         var (word, answer) = await AWord(kit);
         var e = Guid.CreateVersion7();
         var both = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, e, answer, Rating.Good))));
@@ -326,7 +328,7 @@ public class LearningServiceTests
     public async Task The_same_card_shows_the_same_choices_when_it_is_loaded_again()
     {
         await using var kit = await AppKit.StartAsync();
-        var (_, token) = await kit.AddPersonAsync("Learner Reload", "member");
+        var (_, token) = await kit.AddPersonAsync("Learner Reload", "admin");
         var first = (await As(kit, token, Svc<NextCard>(kit), default(None))).Value.Card!;
         for (var i = 0; i < 5; i++)
         {
@@ -335,5 +337,33 @@ public class LearningServiceTests
             Assert.Equal(first.Options, again.Options);      // same four, same order: a reload does not show which one stays
             Assert.NotEqual(first.ClientEventId, again.ClientEventId);
         }
+    }
+
+    [Fact]
+    public async Task A_card_that_is_not_due_and_a_new_word_over_the_limit_are_refused()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (id, token) = await kit.AddPersonAsync("Learner Gate", "admin");
+        Assert.True((await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettings(NewPerDay: 1))).Ok);
+        var (word, answer) = await AWord(kit);
+        Assert.True((await As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), answer, Rating.Good))).Ok);
+
+        // the card is due in days now
+        var early = await As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), answer, Rating.Good));
+        Assert.Equal(ErrorKind.Conflict, early.Error!.Kind);
+        Assert.Equal(ReviewWrite.NotDue, early.Error.Code);
+        var earlyWrong = await As(kit, token, Svc<CheckAnswer>(kit), new CheckAnswerInput(word, "zzzzzz", Guid.CreateVersion7()));
+        Assert.Equal(ReviewWrite.NotDue, earlyWrong.Error!.Code);
+
+        // the limit of one new word a day is used: a second new word is refused, however it is asked
+        var second = await AddWord(kit, "a-test-second", "kedua", "zweites");
+        var over = await As(kit, token, Svc<RateCard>(kit), new RateCardInput(second, Guid.CreateVersion7(), "kedua", Rating.Good));
+        Assert.Equal(ReviewWrite.NotDue, over.Error!.Code);
+        Assert.Equal(1, await Count(kit, "select count(*) from reviews where user_id = $1", id));
+        Assert.Equal(1, await Count(kit, "select count(*) from cards where user_id = $1", id));
+
+        // when it is due, it is accepted
+        await Exec(kit, "update cards set due_at = now() - interval '1 minute' where user_id = $1", id);
+        Assert.True((await As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), answer, Rating.Good))).Ok);
     }
 }

@@ -5,13 +5,13 @@ using Kata.Logic.Learning;
 namespace Kata.Learning;
 
 /// <summary>
-/// Checks the answer of the person to the card of a word. A wrong answer is rated Again at once (the review is written; the same <c>ClientEventId</c> again changes nothing; for another word it is a Conflict, <see cref="ReviewWrite.EventOfOtherWord"/>); a right answer writes nothing yet,
+/// Checks the answer of the person to the card of a word. A wrong answer is rated Again at once (the review is written; the same <c>ClientEventId</c> again changes nothing; a word that is not due and not a new word within today's limit is a Conflict, <see cref="ReviewWrite.NotDue"/>; for another word it is a Conflict, <see cref="ReviewWrite.EventOfOtherWord"/>); a right answer writes nothing yet,
 /// the person rates it with <see cref="RateCard"/>. The answer is shown here for the first time, after the person has answered.
 /// </summary>
 [NoTool("a session of learning is run by the pages of the app")]
-public sealed class CheckAnswer : Service<CheckAnswerInput, CheckResult>
+public sealed class CheckAnswer(Zones zones) : Service<CheckAnswerInput, CheckResult>
 {
-    public override ServiceInfo Info => new(Op.Write, "words.read");
+    public override ServiceInfo Info => new(Op.Write, "learn.write");
 
     protected override Error? Validate(CheckAnswerInput input) => input.Check();
 
@@ -26,7 +26,7 @@ public sealed class CheckAnswer : Service<CheckAnswerInput, CheckResult>
         DateTimeOffset? againDue = null;
         if (!check.Accepted)
         {
-            var written = await ReviewWrite.Write(c.Tx, c.UserId, word.Id, c.In.ClientEventId, Rating.Again, c.In.Given, false, c.In.Ms, now, c.Ct);
+            var written = await ReviewWrite.Write(c.Tx, c.UserId, word, c.In.ClientEventId, Rating.Again, c.In.Given, false, c.In.Ms, now, LearnDay.Start(now, zones.For(c.Caller)), c.Ct);
             if (!written.Ok) return written.Error!;
             againDue = written.Value.Due;
         }
