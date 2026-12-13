@@ -57,8 +57,12 @@ public sealed class LessonPage(MarkLessonDone mark) : Page
             return PageResult.Render();
         }
         if (_index + 1 < lesson.Steps.Count) { _index++; return PageResult.Render(); }
-        var marked = await c.Run(mark, new MarkLesson(lesson.Slug));
-        if (!marked.Ok) return PageResult.Again(marked.Error!);
+        // only a person who may learn (learn.write) marks the lesson; any other sees the done card and nothing is written
+        if (c.Allows("learn.write"))
+        {
+            var marked = await c.Run(mark, new MarkLesson(lesson.Slug));
+            if (!marked.Ok) return PageResult.Again(marked.Error!);
+        }
         _done = true;
         return PageResult.Render();
     }
