@@ -36,7 +36,7 @@ public static class KataHost
         Roles =
         [
             new(Roles.Admin, new Localized("Administrator", "Administration")),
-            new("member", new Localized("Member", "Mitglied"), ["words.read"]),
+            new("member", new Localized("Member", "Mitglied"), ["words.read", "learn.write"]),
             new("viewer", new Localized("Viewer", "Leser"), ["words.read"]),
         ],
     };
