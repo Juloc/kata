@@ -93,7 +93,12 @@ public sealed class LessonPage(MarkLessonDone mark) : Page
             return;
         }
         var body = new List<IComponent> { new El(Tag.P, new T("lesson.q." + step.Kind)).Class("lesson-question") };
-        if (step.Kind == LessonStep.Hear) body.Add(new Speaker(step.Id!));
+        if (step.Kind == LessonStep.Hear)
+        {
+            body.Add(new Speaker(step.Id!));
+            // without script the speaker is hidden: the word is then written, so the step still works (as a reading step)
+            body.Add(new El(Tag.Noscript, new El(Tag.P, new El(Tag.Strong, new Text(step.Id!))).Class("lesson-prompt")));
+        }
         else body.Add(new El(Tag.P, new El(Tag.Strong, new Text(step.Kind == LessonStep.Choose ? step.Id! : step.De!))).Class("lesson-prompt"));
         if (!_showResult)
         {
