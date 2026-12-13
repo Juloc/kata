@@ -1,11 +1,13 @@
 # Kata
 
-Kata is a small self-hosted list of things to remember, for you and the people you invite: on your phone or in any browser.
+Kata teaches you Indonesian from German, a few minutes a day: for you and the people you invite, on your phone or in any browser.
 
 ## What it does
 
-- **Write it down in seconds.** A thing to remember has a title and a note; the list shows the newest first.
-- **Find it again.** Open any entry for its details, change it or delete it.
+- **570 starter words in 25 topics.** Greetings, family, food, travel, numbers and more, each with its German meaning.
+- **Find a word fast.** Search in German or Indonesian, or pick a topic; on a wide screen a click on a word shows its details beside the list.
+- **Hear it.** A speaker button says the word with your device's Indonesian voice, and tells you quietly when the device has none.
+- **Known sources.** The words are licensed CC BY 4.0, and the page "Where the words come from" names the authors.
 - **Share the app safely.** You invite people by a link; everyone signs in with a password and an authenticator app.
 - **Use it like an app.** Install it on the home screen of your phone; it follows your light or dark setting and speaks German and English.
 

@@ -13,6 +13,8 @@ COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY ${BASE_DIR}/VERSION ${BASE_DIR}/VERSION
 COPY ${BASE_DIR}/src ${BASE_DIR}/src
 COPY ${APP_DIR} ${APP_DIR}
+# the starter words are embedded in the app (Kata.csproj); without them the import throws at start
+COPY content/starter content/starter
 # The commit comes from the caller (CI); it only shows in "About". The version stands in Directory.Build.props.
 ARG COMMIT=
 RUN dotnet publish ${APP_DIR}/Kata.csproj -c Release -o /app -p:SourceRevisionId=${COMMIT}
