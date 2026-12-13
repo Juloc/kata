@@ -321,4 +321,19 @@ public class LearningServiceTests
         Assert.Single(both, r => !r.Value.Repeated);
         Assert.Equal(1, await Count(kit, "select count(*) from reviews where user_id = $1", id));
     }
+
+    [Fact]
+    public async Task The_same_card_shows_the_same_choices_when_it_is_loaded_again()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (_, token) = await kit.AddPersonAsync("Learner Reload", "member");
+        var first = (await As(kit, token, Svc<NextCard>(kit), default(None))).Value.Card!;
+        for (var i = 0; i < 5; i++)
+        {
+            var again = (await As(kit, token, Svc<NextCard>(kit), default(None))).Value.Card!;
+            Assert.Equal(first.WordId, again.WordId);
+            Assert.Equal(first.Options, again.Options);      // same four, same order: a reload does not show which one stays
+            Assert.NotEqual(first.ClientEventId, again.ClientEventId);
+        }
+    }
 }

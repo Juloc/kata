@@ -6,15 +6,24 @@ namespace Kata.Learning;
 
 /// <summary>
 /// The next card of today's session, as an exercise without its answer and with a fresh <c>ClientEventId</c> (Guid v7). The order is that of <see cref="SessionOrder.Plan"/>: overdue, due, problem words, then new
-/// words up to what is left of the person's daily limit. A new word has no card row yet; its card is made by its first review. A word whose answer cannot be hidden in an exercise is left out.
+/// words up to what is left of the person's daily limit. A new word has no card row yet; its card is made by its first review. A word whose answer cannot be hidden in an exercise is left out. The choices of a card are the same on every call until it is answered.
 /// </summary>
 [NoTool("a session of learning is run by the pages of the app")]
 public sealed class NextCard(Zones zones) : Service<None, NextCardResult>
 {
     public override ServiceInfo Info => new(Op.Read, "words.read");
 
-    /// <summary>How many cards of the plan are tried for an exercise before the session says it is done.</summary>
-    private const int Tries = 10;
+    /// <summary>A number made only from the three values (FNV-1a over their bytes), the same on every machine and every start (<c>string.GetHashCode</c> is not).</summary>
+    internal static int Seed(Guid person, Guid word, int reps)
+    {
+        var hash = 2166136261u;
+        Span<byte> bytes = stackalloc byte[36];
+        person.TryWriteBytes(bytes[..16]);
+        word.TryWriteBytes(bytes[16..32]);
+        BitConverter.TryWriteBytes(bytes[32..], reps);
+        foreach (var b in bytes) hash = (hash ^ b) * 16777619u;
+        return (int)hash;
+    }
 
     protected override async ValueTask<Result<NextCardResult>> Run(Call<None> c)
     {
@@ -39,14 +48,18 @@ public sealed class NextCard(Zones zones) : Service<None, NextCardResult>
         var all = usableCards.Select(x => new SessionCard(x.Card.Word.ToString(), ReviewWrite.StateOf(x.Card, now), x.Card.Lapses >= SessionOrder.LeechLapses))
             .Concat(newWords.Select(w => new SessionCard(w.Id.ToString(), CardState.New(now))));
         var plan = SessionOrder.Plan(all, now, dayStart, limit);
-        var rnd = Random.Shared;
-        foreach (var next in plan.Take(Tries))
+        // every word of the plan can be asked (unusable ones were left out above), so the first card of the plan is the next card: two trips in all (the batch, the pool of the word)
+        if (plan.Count > 0)
         {
+            var next = plan[0];
             var word = words[Guid.Parse(next.Id)];
             var pool = await c.Sql.QueryAsync(LearnSql.Pool, LearnSql.Word, c.Ct, word.Id, word.Topic, word.PartOfSpeech);
-            if (ExerciseMaker.For(word, next.State, pool, rnd) is not { } exercise) continue;
-            var task = exercise.Task;
-            return new NextCardResult(false, new LearnCard(word.Id, next.State.IsNew, task.VisiblePrompt, task.Mode, [.. task.Options.Select(o => o.Text)], Guid.CreateVersion7()), plan.Count);
+            // the same card shows the same choices when the page is loaded again (a reload must not tell the right one): the draw is seeded by person, word and reps
+            if (ExerciseMaker.For(word, next.State, pool, new Random(Seed(c.UserId, word.Id, next.State.Reps))) is { } exercise)
+            {
+                var task = exercise.Task;
+                return new NextCardResult(false, new LearnCard(word.Id, next.State.IsNew, task.VisiblePrompt, task.Mode, [.. task.Options.Select(o => o.Text)], Guid.CreateVersion7()), plan.Count);
+            }
         }
         return new NextCardResult(true, null, 0);
     }

@@ -17,8 +17,8 @@ internal static class LearnSql
 
     public const string OneWord = Words + " where w.id = $1 and w.status = 'published'";
 
-    /// <summary>The words that look like the word $1 (same topic $2 first, then the same part of speech $3): the pool for the wrong choices.</summary>
-    public const string Pool = Words + " where w.status = 'published' and w.id <> $1 order by (w.topic = $2) desc nulls last, (w.part_of_speech = $3) desc, random() limit 60";
+    /// <summary>The words that look like the word $1 (same topic $2 first, then the same part of speech $3): the pool for the wrong choices. The order is stable (never random): the draw among them is made in C# with a seed (see <c>NextCard</c>), so a reload shows the same choices.</summary>
+    public const string Pool = Words + " where w.status = 'published' and w.id <> $1 order by (w.topic = $2) desc nulls last, (w.part_of_speech = $3) desc, w.external_id limit 60";
 
     /// <summary>The published words the person has no card for, easiest first ($1 person, $2 how many to look at). Some of them have no safe exercise (see <see cref="Usable"/>), so look at more than are needed.</summary>
     public const string Unseen = "select " + WordColumns + """
