@@ -1,4 +1,5 @@
 using Base.Data;
+using Kata.Learning;
 
 namespace Kata.Words;
 
@@ -7,7 +8,7 @@ public sealed record ImportReport(int Words, int Added, int Topics);
 
 /// <summary>
 /// The write of the starter import (SVC-01: it takes the transaction, the caller opens and commits it). Everything of the pack is upserted by <c>external_id</c>, so a second run changes nothing and
-/// never makes a word twice. The primary answer is the lemma in the normalized form (<see cref="AnswerText"/>); the examples of the pack are not read. Content has no owner (DATA-03 names the
+/// never makes a word twice. The primary answer is the lemma in the normalized form (<see cref="AnswerCheck.Normalize"/>); the examples of the pack are not read. Content has no owner (DATA-03 names the
 /// owner of a person's rows; these rows belong to the app).
 /// </summary>
 public static class StarterImport
@@ -52,14 +53,14 @@ public static class StarterImport
             var (wordId, isNew) = id[0];
             if (isNew) added++;
             // the primary answer is the lemma; the alternatives (when a word has some) are further answers that count
-            await tx.ExecAsync("update word_answers set is_primary = false where word = $1 and is_primary and normalized <> $2", ct, wordId, AnswerText.Normalize(e.Lemma));
+            await tx.ExecAsync("update word_answers set is_primary = false where word = $1 and is_primary and normalized <> $2", ct, wordId, AnswerCheck.Normalize(e.Lemma));
             await tx.ExecAsync("""
                 insert into word_answers (word, text, normalized, is_primary) values ($1, $2, $3, true)
                 on conflict (word, normalized) do update set text = excluded.text, is_primary = true
-                """, ct, wordId, e.Lemma.Trim(), AnswerText.Normalize(e.Lemma));
+                """, ct, wordId, e.Lemma.Trim(), AnswerCheck.Normalize(e.Lemma));
             foreach (var alt in e.Alternatives ?? [])
             {
-                var n = AnswerText.Normalize(alt);
+                var n = AnswerCheck.Normalize(alt);
                 if (n.Length > 0) await tx.ExecAsync("insert into word_answers (word, text, normalized, is_primary) values ($1, $2, $3, false) on conflict (word, normalized) do nothing", ct, wordId, alt.Trim(), n);
             }
             foreach (var f in e.WordForms ?? [])

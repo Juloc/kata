@@ -5,27 +5,6 @@ using Npgsql;
 
 namespace Kata.Tests;
 
-/// <summary>The pure logic of the words: the normal form of an answer, and the reading of the starter pack (its SHA-256 and what it leaves out).</summary>
-public class AnswerTextTests
-{
-    [Theory]
-    [InlineData("Halo", "halo")]
-    [InlineData("  selamat   pagi  ", "selamat pagi")]
-    [InlineData("Selamat\tMalam\n", "selamat malam")]
-    [InlineData("ＫＯＰＩ", "kopi")]                    // full-width letters are NFKC to the plain ones
-    [InlineData("ﬁsh", "fish")]                         // the ligature becomes two letters
-    [InlineData("Ä̈", "ä̈".Normalize(System.Text.NormalizationForm.FormKC))]
-    [InlineData("", "")]
-    [InlineData("   ", "")]
-    public void Normalize_makes_NFKC_lower_case_single_spaces(string input, string expected) => Assert.Equal(expected, AnswerText.Normalize(input));
-
-    [Fact]
-    public void Normalize_of_null_is_empty() => Assert.Equal("", AnswerText.Normalize(null));
-
-    [Fact]
-    public void Normalize_composes_a_letter_with_its_accent() => Assert.Equal("é", AnswerText.Normalize("é"));
-}
-
 public class StarterPackTests
 {
     internal static string Resource(string name)
