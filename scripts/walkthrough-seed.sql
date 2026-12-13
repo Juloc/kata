@@ -37,3 +37,14 @@ from (select id from users order by created_at limit 1) as u, (values
   ('calendar', 'sync.failed', 'The calendar could not be read', 'The address answered with an error.', 'https://calendar.example/status', 'danger', interval '1 day', null),
   ('notes', 'note.shared', 'A note was shared with you', '', null, 'info', interval '2 days', now() - interval '1 day')
 ) as t(app, kind, title, body, link, level, ago, read_at);
+
+-- Learning of the first person (slice 4b): three cards of starter words that are due, with reviews on earlier days and one today, so Heute shows reviews, a ring and learning days, and Lernen has cards to walk. The starter words exist after the app's start. Made-up values.
+insert into cards (id, user_id, word, due_at, difficulty, stability, reps, lapses, state, last_review_at)
+select ('00000000-0000-7000-8000-0000000001' || lpad(w.n::text, 2, '0'))::uuid, u.id, w.id, now() - interval '1 day', 5, 3, 2, 0, 'review', now() - interval '4 days'
+from (select id from users order by created_at limit 1) as u,
+     (select id, row_number() over (order by indonesian, id) as n from words limit 3) as w;
+
+insert into reviews (id, user_id, card, client_event_id, rating, given_answer, correct, ms, reviewed_at, scheduler)
+select ('00000000-0000-7000-8000-0000000002' || lpad((c.n * 10 + d.ago)::text, 2, '0'))::uuid, c.user_id, c.id, ('00000000-0000-7000-8000-0000000003' || lpad((c.n * 10 + d.ago)::text, 2, '0'))::uuid, 3, '', true, 120000, now() - make_interval(days => d.ago), 'fsrs'
+from (select id, user_id, row_number() over (order by id) as n from cards where id::text like '00000000-0000-7000-8000-0000000001%') as c,
+     (values (0), (1), (3), (6), (9)) as d(ago);
