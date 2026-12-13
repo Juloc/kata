@@ -6,13 +6,13 @@ namespace Kata.Learning;
 
 /// <summary>Today's numbers of the person (one trip): cards due now, new words still allowed today, answers and minutes today, the goal, and the learning days of the last 35 days. A day is a day of the person's own time zone.</summary>
 [NoTool("the numbers of today are shown on a page of the app")]
-public sealed class ReadToday(Zones zones) : Service<None, TodayNumbers>
+public sealed class ReadToday(Zones zones, TimeProvider clock) : Service<None, TodayNumbers>
 {
     public override ServiceInfo Info => new(Op.Read, "words.read");
 
     protected override async ValueTask<Result<TodayNumbers>> Run(Call<None> c)
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = clock.GetUtcNow();
         var zone = zones.For(c.Caller);
         var dayStart = LearnDay.Start(now, zone);
         var batch = c.Sql.Batch();

@@ -9,7 +9,7 @@ namespace Kata.Learning;
 /// Again whatever was sent. The same <c>ClientEventId</c> again writes nothing and returns the stored rating and answer (its due time is the card's now); for another word it is a Conflict, <see cref="ReviewWrite.EventOfOtherWord"/>. A word that is not due and not a new word within today's limit is a Conflict, <see cref="ReviewWrite.NotDue"/>.
 /// </summary>
 [NoTool("a session of learning is run by the pages of the app")]
-public sealed class RateCard(Zones zones) : Service<RateCardInput, ReviewOutcome>
+public sealed class RateCard(Zones zones, TimeProvider clock) : Service<RateCardInput, ReviewOutcome>
 {
     public override ServiceInfo Info => new(Op.Write, "learn.write");
 
@@ -19,7 +19,7 @@ public sealed class RateCard(Zones zones) : Service<RateCardInput, ReviewOutcome
     {
         var word = (await c.Tx.QueryAsync(LearnSql.OneWord, LearnSql.Word, c.Ct, c.In.WordId)).FirstOrDefault();
         if (word is null) return Error.NotFound();
-        var now = DateTimeOffset.UtcNow;
+        var now = clock.GetUtcNow();
         var correct = AnswerCheck.Check(c.In.Given, word.Accepted).Accepted;
         return await ReviewWrite.Write(c.Tx, c.UserId, word, c.In.ClientEventId, correct ? c.In.Rating : Rating.Again, c.In.Given, correct, c.In.Ms, now, LearnDay.Start(now, zones.For(c.Caller)), c.Ct);
     }
