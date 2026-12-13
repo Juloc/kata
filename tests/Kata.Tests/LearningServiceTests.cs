@@ -289,4 +289,36 @@ public class LearningServiceTests
         Assert.False(next.Value.Done);
         Assert.NotEqual(word, next.Value.Card!.WordId);
     }
+
+    [Fact]
+    public async Task An_answer_id_used_for_another_word_is_a_conflict_and_writes_nothing()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (id, token) = await kit.AddPersonAsync("Learner Reuse", "member");
+        var (word, answer) = await AWord(kit);
+        var other = await AddWord(kit, "a-test-other", "lainnya", "anderes");
+        var e = Guid.CreateVersion7();
+        Assert.True((await As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, e, answer, Rating.Good))).Ok);
+
+        var reused = await As(kit, token, Svc<RateCard>(kit), new RateCardInput(other, e, "lainnya", Rating.Good));
+        Assert.Equal(ErrorKind.Conflict, reused.Error!.Kind);
+        Assert.Equal(ReviewWrite.EventOfOtherWord, reused.Error.Code);
+        var wrong = await As(kit, token, Svc<CheckAnswer>(kit), new CheckAnswerInput(other, "zzzzzz", e));
+        Assert.Equal(ReviewWrite.EventOfOtherWord, wrong.Error!.Code);
+        Assert.Equal(1, await Count(kit, "select count(*) from reviews where user_id = $1", id));
+        Assert.Equal(1, await Count(kit, "select count(*) from cards where user_id = $1", id));
+    }
+
+    [Fact]
+    public async Task Two_answers_with_one_id_at_once_write_one_review()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (id, token) = await kit.AddPersonAsync("Learner Race", "member");
+        var (word, answer) = await AWord(kit);
+        var e = Guid.CreateVersion7();
+        var both = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, e, answer, Rating.Good))));
+        Assert.All(both, r => Assert.True(r.Ok));
+        Assert.Single(both, r => !r.Value.Repeated);
+        Assert.Equal(1, await Count(kit, "select count(*) from reviews where user_id = $1", id));
+    }
 }

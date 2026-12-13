@@ -5,7 +5,7 @@ using Kata.Logic.Learning;
 namespace Kata.Learning;
 
 /// <summary>
-/// Checks the answer of the person to the card of a word. A wrong answer is rated Again at once (the review is written; the same <c>ClientEventId</c> again changes nothing); a right answer writes nothing yet,
+/// Checks the answer of the person to the card of a word. A wrong answer is rated Again at once (the review is written; the same <c>ClientEventId</c> again changes nothing; for another word it is a Conflict, <see cref="ReviewWrite.EventOfOtherWord"/>); a right answer writes nothing yet,
 /// the person rates it with <see cref="RateCard"/>. The answer is shown here for the first time, after the person has answered.
 /// </summary>
 [NoTool("a session of learning is run by the pages of the app")]
@@ -25,7 +25,11 @@ public sealed class CheckAnswer : Service<CheckAnswerInput, CheckResult>
         var check = AnswerCheck.Check(c.In.Given, word.Accepted);
         DateTimeOffset? againDue = null;
         if (!check.Accepted)
-            againDue = (await ReviewWrite.Write(c.Tx, c.UserId, word.Id, c.In.ClientEventId, Rating.Again, c.In.Given, false, c.In.Ms, now, c.Ct)).Due;
+        {
+            var written = await ReviewWrite.Write(c.Tx, c.UserId, word.Id, c.In.ClientEventId, Rating.Again, c.In.Given, false, c.In.Ms, now, c.Ct);
+            if (!written.Ok) return written.Error!;
+            againDue = written.Value.Due;
+        }
         return new CheckResult(check.Accepted, check.TypoHint, word.Primary,
             Fsrs.Review(state, Rating.Hard, now).Due, Fsrs.Review(state, Rating.Good, now).Due, Fsrs.Review(state, Rating.Easy, now).Due, !check.Accepted, againDue);
     }

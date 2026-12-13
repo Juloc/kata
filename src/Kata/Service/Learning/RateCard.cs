@@ -6,7 +6,7 @@ namespace Kata.Learning;
 
 /// <summary>
 /// Writes the review of a right answer with the rating of the person (Hard, Good or Easy) and the new state of the card, in one transaction. The answer is checked again here: one that is not right counts as
-/// Again whatever was sent. The same <c>ClientEventId</c> again returns the first result and writes nothing.
+/// Again whatever was sent. The same <c>ClientEventId</c> again writes nothing and returns the stored rating and answer (its due time is the card's now); for another word it is a Conflict, <see cref="ReviewWrite.EventOfOtherWord"/>.
 /// </summary>
 [NoTool("a session of learning is run by the pages of the app")]
 public sealed class RateCard : Service<RateCardInput, ReviewOutcome>
