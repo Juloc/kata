@@ -1,7 +1,7 @@
 using Kata.Learning;
 using Kata.Logic.Learning;
 
-namespace Kata.Tests;
+namespace Kata.Tests.Learning;
 
 public class ExerciseTests
 {
@@ -71,5 +71,46 @@ public class ExerciseTests
     {
         var same = new WordWithAnswers(Guid.NewGuid(), "radio", "radio", "essen", "noun", "radio", ["radio"]);
         Assert.Null(ExerciseMaker.For(same, Card(9, 30), Pool, new Random(1)));
+    }
+
+    [Fact]
+    public void A_word_that_is_the_same_in_both_languages_cannot_be_asked()
+    {
+        Assert.False(ExerciseMaker.IsUsable(new WordWithAnswers(Guid.NewGuid(), "hotel", "Hotel", null, "noun", "hotel", ["hotel"])));
+        Assert.True(ExerciseMaker.IsUsable(Target));
+    }
+
+    [Fact]
+    public void A_pool_word_with_the_same_german_is_never_a_distractor()
+    {
+        var morgen = W("00000000-0000-0000-0000-000000000011", "pagi", "morgen", "zeit", "adverb");
+        var pool = new[]
+        {
+            morgen,
+            W("00000000-0000-0000-0000-000000000012", "besok", "Morgen", "zeit", "adverb"),     // the same German in another case
+            W("00000000-0000-0000-0000-000000000013", "malam", "Nacht", "zeit", "adverb"),
+            W("00000000-0000-0000-0000-000000000014", "siang", "Mittag", "zeit", "adverb"),
+            W("00000000-0000-0000-0000-000000000015", "sore", "Abend", "zeit", "adverb"),
+        };
+        for (var seed = 0; seed < 30; seed++)
+        {
+            var d = ExerciseMaker.Distractors(morgen, pool, new Random(seed));
+            Assert.DoesNotContain("besok", d);
+            Assert.Equal(3, d.Count);
+        }
+    }
+
+    [Fact]
+    public void Distractors_come_from_the_same_part_of_speech_before_any_other()
+    {
+        var verbs = new[] { Target, Pool[1], Pool[2] };      // minum, masak: same topic
+        var other = new[]
+        {
+            W("00000000-0000-0000-0000-000000000021", "lari", "rennen", "bewegung", "verb"),
+            W("00000000-0000-0000-0000-000000000022", "meja", "Tisch", "moebel", "noun"),
+        };
+        var pool = verbs.Concat(other).ToArray();
+        for (var seed = 0; seed < 20; seed++)
+            Assert.Equal(["lari", "masak", "minum"], ExerciseMaker.Distractors(Target, pool, new Random(seed)).Order().ToArray());      // topic first, then the part of speech; the noun never
     }
 }

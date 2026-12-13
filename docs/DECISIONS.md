@@ -21,3 +21,12 @@ One sentence each, with the reason.
 - The repository becomes public at the first release, after a privacy check of the whole history (C-06), because the starter words are CC BY 4.0 anyway and the image is built on GitHub (owner, 2026-12-13).
 - A card is identified by person and word (skill `write`), and a new word has no card row until its first review, because then "new" needs no extra writes and a card is never made for a word nobody answered.
 - RateCard takes the answer again and checks it a second time, because the server must never rate a wrong answer better than Again whatever the page sends.
+- The day of learning is the person's own day (`Zones.For(caller)`, midnight in their zone), because a UTC day ended in the middle of an evening for people in Europe and split their answers over two days.
+- A problem word (6 lapses) that was reviewed today stays out of the plan until tomorrow, and a wrong answer inside the 10-minute relearning loop is not a new lapse, because else one bad evening made a word a problem word for ever.
+- Stability and interval stop at 36500 days, because ratings at zero elapsed time multiplied them until the due date was out of range and the card could never be answered again.
+- A word without a safe exercise (the same in both languages) never takes a new-word slot and a pool word with the same German is never a distractor, because the first blocked the session for ever and the second made a right answer wrong.
+- An answer also counts when it equals an accepted one with all spaces removed on both sides, because "anak anak", "anak-anak" and "anakanak" are one answer for a learner.
+- A review is inserted first with `on conflict (user_id, client_event_id) do nothing`; an id of another word is a Conflict (`review.event_of_other_word`), because two answers with one id must write one review and an id must not return the outcome of another word.
+- RateCard and CheckAnswer refuse a card that is not due and a new word over the day's limit (`review.not_due`), and the write services need `learn.write`, because the plan and the limit mean nothing if any call can write.
+- NextCard draws the choices with a seed from person, word and reps over a pool in stable order, because a reload that shows other choices tells which one is right.
+- `cards.word` is `on delete restrict`, because deleting a word must never delete what people learned of it.

@@ -21,7 +21,7 @@ public sealed class ReadLearnerSettings : Service<None, LearnerSettings>
 [NoTool("the settings are a page of the app")]
 public sealed class SaveLearnerSettings : Service<LearnerSettings, LearnerSettings>
 {
-    public override ServiceInfo Info => new(Op.Write, "words.read");
+    public override ServiceInfo Info => new(Op.Write, "learn.write");
 
     protected override Error? Validate(LearnerSettings input) => input.Check();
 

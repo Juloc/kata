@@ -59,4 +59,23 @@ public sealed class AnswerCheckTests
         Assert.False(r.Accepted);
         Assert.Null(r.TypoHint);
     }
+
+    [Theory]
+    [InlineData("anak anak")]
+    [InlineData("anak-anak")]
+    [InlineData("Anak  Anak")]
+    [InlineData("anakanak")]
+    public void AHyphenatedAnswerIsAcceptedWithSpaceHyphenOrNothing(string given)
+    {
+        Assert.True(AnswerCheck.Check(given, ["anak-anak"]).Accepted);
+        Assert.True(AnswerCheck.Check(given, ["anak anak"]).Accepted);
+    }
+
+    [Fact]
+    public void ASpaceOnlyFoldsTheAnswerNotTheWords()
+    {
+        Assert.True(AnswerCheck.Check("anak laki laki", ["anak laki-laki"]).Accepted);
+        Assert.False(AnswerCheck.Check("anak", ["anak-anak"]).Accepted);
+        Assert.False(AnswerCheck.Check("", [""]).Accepted);
+    }
 }

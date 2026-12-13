@@ -6,7 +6,10 @@ namespace Kata.Logic.Learning;
 
 public sealed record AnswerResult(bool Accepted, string Normalized, string? TypoHint);
 
-/// <summary>Checks a typed answer: NFKC, trim, lower case, one space between words. A near miss gives a hint, never a "right".</summary>
+/// <summary>
+/// Checks a typed answer: NFKC, trim, lower case, one space between words, punctuation (also the hyphen) dropped. An answer also counts when it equals an accepted one with all spaces taken out of both, so
+/// "anak anak", "anak-anak" and "anakanak" are one answer. A near miss gives a hint, never a "right".
+/// </summary>
 public static class AnswerCheck
 {
     /// <summary>Words up to this length may be one letter off; longer words two.</summary>
@@ -18,7 +21,8 @@ public static class AnswerCheck
         var candidates = acceptedAnswers.Where(a => !string.IsNullOrWhiteSpace(a))
             .Select(a => (Original: a, Normalized: Normalize(a, ignorePunctuation))).ToArray();
 
-        if (normalized.Length > 0 && candidates.Any(c => c.Normalized == normalized))
+        var squeezed = Squeeze(normalized);
+        if (normalized.Length > 0 && candidates.Any(c => c.Normalized == normalized || Squeeze(c.Normalized) == squeezed))
             return new AnswerResult(true, normalized, null);
 
         string? hint = null;
@@ -34,6 +38,8 @@ public static class AnswerCheck
         }
         return new AnswerResult(false, normalized, normalized.Length == 0 ? null : hint);
     }
+
+    private static string Squeeze(string normalized) => normalized.Replace(" ", "", StringComparison.Ordinal);
 
     public static int MaxDistance(string normalizedAnswer) => normalizedAnswer.Length <= ShortWordMaxLength ? 1 : 2;
 
