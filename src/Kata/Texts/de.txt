@@ -102,5 +102,3 @@ learner.goal = Tagesziel in Minuten
 learner.goal_hint = Von 1 bis 60.
 learner.voice = Stimme
 learner.voice_hint = Zeigt den Lautsprecher bei den Wörtern.
-learner.voice_rate = Sprechtempo
-learner.voice_rate_hint = Von 0,5 bis 1,5; 1 ist normal.

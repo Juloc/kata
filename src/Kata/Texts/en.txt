@@ -102,5 +102,3 @@ learner.goal = Daily goal in minutes
 learner.goal_hint = From 1 to 60.
 learner.voice = Voice
 learner.voice_hint = Shows the speaker next to the words.
-learner.voice_rate = Speaking rate
-learner.voice_rate_hint = From 0.5 to 1.5; 1 is normal.
