@@ -14,7 +14,7 @@ public class AnswerTextTests
     [InlineData("Selamat\tMalam\n", "selamat malam")]
     [InlineData("ＫＯＰＩ", "kopi")]                    // full-width letters are NFKC to the plain ones
     [InlineData("ﬁsh", "fish")]                         // the ligature becomes two letters
-    [InlineData("Ä̈", "ä̈".Normalize(System.Text.NormalizationForm.FormKC))]
+    [InlineData("\u00c4\u0308", "\u00e4\u0308")]      // a letter with two marks stays as it is, in lower case
     [InlineData("", "")]
     [InlineData("   ", "")]
     public void Normalize_makes_NFKC_lower_case_single_spaces(string input, string expected) => Assert.Equal(expected, AnswerText.Normalize(input));
