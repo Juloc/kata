@@ -19,3 +19,5 @@ One sentence each, with the reason.
 - The typo hint of the answer check allows distance 1 for words up to 7 letters and 2 for longer ones, and is only shown, never accepted, because a near miss is still a wrong answer.
 - The first release v0.1.0 comes as soon as online learning works (word list, lessons, Heute, Lernen); offline and the desk widget follow in v0.2, because the owner wants the app in use soon (owner, 2026-12-13).
 - The repository becomes public at the first release, after a privacy check of the whole history (C-06), because the starter words are CC BY 4.0 anyway and the image is built on GitHub (owner, 2026-12-13).
+- A card is identified by person and word (skill `write`), and a new word has no card row until its first review, because then "new" needs no extra writes and a card is never made for a word nobody answered.
+- RateCard takes the answer again and checks it a second time, because the server must never rate a wrong answer better than Again whatever the page sends.
