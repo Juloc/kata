@@ -46,3 +46,17 @@ It is planned when 4b is merged. It needs the pages' real form flow first.
 ## Milestone 2 note: daily reminder
 
 Base has no timed trigger yet (base chief, 2026-12-13). Under the owner's rule of 2026-12-13 (no stopgaps), Kata does not build its own. The reminder waits for base's part, and so do offline data (part 6), the speech part and Indonesian as a third interface language.
+
+## Switch to base's parts (when base v2.0.1-dev.4 or later is tagged)
+
+Base takes over speech and the text fold. Indonesian as a UI language is in v2.0.1-dev.3. One builder, branch `build/base-switch`, after `scripts/sync-base.sh` from the base repository:
+
+1. `Components/Speak/` (three files) is removed. Every `SpeakButton` use (`Pages/Words/*`, `Pages/Lessons/*`, `Pages/Learn/*`) moves to base's part. Speech must still work, and the hint when no voice exists must stay.
+2. `Logic/Learning/TextFold.cs` is removed, and `AnswerCheck.Normalize` calls base's `TextFold.Fold`. The `AnswerCheckTests` for NFKC (full-width, ligature, combining accent) stay and must be green.
+3. `BaseAppOptions.Languages = ["de", "en", "id"]` and `Texts/id.txt` with every key of de.txt. Topic names get an `name_id` column in a new migration, and the import fills it. The Indonesian texts must be written correctly. A key a native speaker should check is listed in the report.
+4. The stopgap comments in `Logic/Learning/*` go away (base agreed on 2026-12-13 that the learning module is Kata's own), with one line in DECISIONS.md.
+Done: the quick check is green, nothing in `src/` says stopgap, and the chief has looked at the pages.
+
+## Search (base `docs/PLAN-SEARCH.md`, when base's declaration B1 exists)
+
+Kata declares one live kind, `kata.word`. Its fields: `indonesian` (text), `german` (text), `topic` (enum, filter), `difficulty` (number, filter, sort). The href is `/words?panel=<id>` and the permission is `words.read`. Only published words are shown. A person's own learning data (cards, reviews) is never searchable.
