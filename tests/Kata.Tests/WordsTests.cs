@@ -1,4 +1,5 @@
 using System.Reflection;
+using Kata.Logic.Learning;
 using Kata.Words;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -91,7 +92,12 @@ public class StarterImportTests
         Assert.Equal(answers, await Count(db, "select count(*) from word_answers"));
         Assert.Equal(forms, await Count(db, "select count(*) from word_forms"));
         Assert.Equal(570, await Count(db, "select count(*) from word_answers where is_primary"));
-        Assert.Equal(0, await Count(db, "select count(*) from words w where not exists (select 1 from word_answers a where a.word = w.id and a.is_primary and a.normalized = lower(btrim(w.indonesian)))"));
+        var mismatches = 0;
+        await using (var cmd = db.CreateCommand("select w.indonesian, a.normalized from words w join word_answers a on a.word = w.id and a.is_primary"))
+        await using (var rd = await cmd.ExecuteReaderAsync())
+            while (await rd.ReadAsync())
+                if (rd.GetString(1) != AnswerCheck.Normalize(rd.GetString(0))) mismatches++;
+        Assert.Equal(0, mismatches);
     }
 
     [Fact]

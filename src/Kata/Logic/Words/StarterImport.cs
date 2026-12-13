@@ -1,5 +1,6 @@
 using Base.Data;
 using Kata.Learning;
+using Kata.Logic.Learning;
 
 namespace Kata.Words;
 
