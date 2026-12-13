@@ -14,7 +14,7 @@ public sealed class MarkLessonDone : Service<MarkLesson, None>
 
     protected override async ValueTask<Result<None>> Run(Call<MarkLesson> c)
     {
-        await c.Tx.ExecAsync("insert into lesson_done (person, slug) values ($1, $2) on conflict (person, slug) do nothing", c.Ct, c.UserId, c.In.Slug);
+        await c.Tx.ExecAsync("insert into lesson_done (user_id, slug) values ($1, $2) on conflict (user_id, slug) do nothing", c.Ct, c.UserId, c.In.Slug);
         return new None();
     }
 }

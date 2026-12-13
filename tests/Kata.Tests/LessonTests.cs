@@ -108,7 +108,7 @@ public class LessonPageTests
     private static async Task<long> RowsAsync(AppKit kit, Guid person)
     {
         var db = kit.App.Services.GetRequiredService<NpgsqlDataSource>();
-        await using var cmd = db.CreateCommand("select count(*) from lesson_done where person = $1");
+        await using var cmd = db.CreateCommand("select count(*) from lesson_done where user_id = $1");
         cmd.Parameters.Add(new NpgsqlParameter { Value = person });
         return (long)(await cmd.ExecuteScalarAsync())!;
     }
