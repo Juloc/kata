@@ -22,7 +22,8 @@ internal sealed class Speaker(string text, bool on) : IComponent
 /// the three ratings; the rating posts (<c>step=rate</c>) and leads back to GET /learn (post, redirect, get), so a reload never rates twice. Choices are buttons of one form, typing is one field. The script
 /// (<c>LearnPage.js</c>) only adds the keys and the time; without it the page works as plain forms. A wrong answer is already written as Again by the service, so it only says "Weiter" (a link).
 /// </summary>
-// Budget: a visit asks the card and today's numbers; the check asks the check and the settings.
+// Budget (PERF-02): a visit is 4 trips, the card (3) and today's numbers (1), because the progress line needs today's count.
+[Budget(Trips = 4)]
 [Page("/learn", "learn.write", MaxBody = 4096)]
 public sealed class LearnPage(NextCard next, ReadToday today, CheckAnswer check, RateCard rate, ReadLearnerSettings readSettings) : Page
 {
