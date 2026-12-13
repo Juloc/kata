@@ -12,14 +12,6 @@ internal static class Coming
     }
 }
 
-/// <summary>Lernen: the session comes with the learning step.</summary>
-[Page("/learn", "words.read")]
-public sealed class LearnPage : Page
-{
-    public override ValueTask Load(PageContext c) => ValueTask.CompletedTask;
-    public override void Define(PageBody page) => Coming.Fill(page, "nav.learn", Ic.Book);
-}
-
 /// <summary>Fortschritt: the statistics come after the learning step.</summary>
 [Page("/progress", "words.read")]
 public sealed class ProgressPage : Page
