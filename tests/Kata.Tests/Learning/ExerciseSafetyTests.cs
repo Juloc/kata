@@ -105,4 +105,12 @@ public sealed class ExerciseSafetyTests
         Assert.Contains(ExerciseSafety.MissingAnswer, r.Errors);
         Assert.Contains(ExerciseSafety.NoAcceptedAnswer, r.Errors);
     }
+
+    [Fact]
+    public void TheShownAnswerMustBeAmongTheAcceptedOnes()
+    {
+        var r = ExerciseSafety.Validate(Task(expected: "das Haus", accepted: ["Gebäude"], options: [new("das Haus"), new("die Tür"), new("das Buch"), new("der Baum")]));
+        Assert.False(r.IsSafe);
+        Assert.Contains(ExerciseSafety.ExpectedNotAccepted, r.Errors);
+    }
 }

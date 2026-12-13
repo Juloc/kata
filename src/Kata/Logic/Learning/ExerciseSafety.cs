@@ -36,6 +36,7 @@ public static partial class ExerciseSafety
 {
     public const string MissingAnswer = "safety.answer-missing";
     public const string NoAcceptedAnswer = "safety.no-accepted-answer";
+    public const string ExpectedNotAccepted = "safety.expected-not-accepted";
     public const string PresentationTexts = "safety.presentation-texts-missing";
     public const string SameLanguages = "safety.same-languages";
     public const string AnswerInPrompt = "safety.answer-in-prompt";
@@ -58,6 +59,8 @@ public static partial class ExerciseSafety
 
         if (string.IsNullOrWhiteSpace(task.ExpectedAnswer)) Add(MissingAnswer);
         if (task.AcceptedAnswers.Count == 0) Add(NoAcceptedAnswer);
+        // the answer that is shown must be one that counts when typed
+        else if (!string.IsNullOrWhiteSpace(task.ExpectedAnswer) && !task.AcceptedAnswers.Any(a => Equivalent(a, task.ExpectedAnswer))) Add(ExpectedNotAccepted);
 
         if (task.Mode == ResponseMode.Presentation)
         {
