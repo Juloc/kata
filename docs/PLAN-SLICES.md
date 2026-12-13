@@ -2,7 +2,7 @@
 
 Read with `PLAN.md` (the what and why). This file is the how: files, shapes, tests, and what "done" means. One builder per part, one branch each. No two parts touch the same files. Each part is checked with `base/tools/check.sh` through `devq nice -n 10`.
 
-The base is v2.0.0. The kit has `Ring`, `MonthSquares`, `ChoiceTiles`, `Meter`, `Steps`, `Chart`, `Spark`, `Widget`, and `Notifier` in Base.Web. Look at `/base/catalog` before writing a part. A part that does not fit is a stopgap in `Components/`, with a comment naming base (C-14).
+The base is v2.0.0. The kit has `Ring`, `MonthSquares`, `ChoiceTiles`, `Meter`, `Steps`, `Chart`, `Spark`, `Widget`, and `Notifier` in Base.Web. Look at `/base/catalog` before writing a part. A part that is missing is never built in Kata (owner, 2026-12-13: no stopgaps). It goes to the base chief, and the builder stops and reports.
 
 The learning logic is in `src/Kata/Logic/Learning/`, namespace `Kata.Learning` (slice 3, pure): `Fsrs.Review(CardState, Rating, now)`, `AnswerCheck.Check(given, accepted)`, `ExerciseSafety.Validate(ExerciseTask)` and `SessionOrder.Plan(cards, now, newLimit)`.
 
@@ -45,4 +45,4 @@ It is planned when 4b is merged. It needs the pages' real form flow first.
 
 ## Milestone 2 note: daily reminder
 
-Base has no timed trigger (base chief, 2026-12-13). Kata builds `Workers/DailyReminder.cs` as a stopgap naming base: a `PeriodicTimer` of about 1 minute, the person's time in their own time zone, and a "last sent day" per person so it never sends twice. The push goes through `Notifier`.
+Base has no timed trigger yet (base chief, 2026-12-13). Under the owner's rule of 2026-12-13 (no stopgaps), Kata does not build its own. The reminder waits for base's part, and so do offline data (part 6), the speech part and Indonesian as a third interface language.
