@@ -1,0 +1,157 @@
+{
+ "slug": "aussprache",
+ "titleKey": "lesson.aussprache.title",
+ "minutes": 5,
+ "steps": [
+  {
+   "kind": "see",
+   "noteKey": "lesson.aussprache.c",
+   "words": [
+    {
+     "id": "cepat",
+     "de": "schnell"
+    },
+    {
+     "id": "cantik",
+     "de": "schön"
+    }
+   ]
+  },
+  {
+   "kind": "see",
+   "noteKey": "lesson.aussprache.j",
+   "words": [
+    {
+     "id": "jalan",
+     "de": "Straße"
+    },
+    {
+     "id": "jari",
+     "de": "Finger"
+    }
+   ]
+  },
+  {
+   "kind": "see",
+   "noteKey": "lesson.aussprache.ng",
+   "words": [
+    {
+     "id": "orang",
+     "de": "Mensch"
+    },
+    {
+     "id": "pisang",
+     "de": "Banane"
+    }
+   ]
+  },
+  {
+   "kind": "see",
+   "noteKey": "lesson.aussprache.ny",
+   "words": [
+    {
+     "id": "nyeri",
+     "de": "Schmerz"
+    },
+    {
+     "id": "pertanyaan",
+     "de": "Frage"
+    }
+   ]
+  },
+  {
+   "kind": "see",
+   "noteKey": "lesson.aussprache.sy",
+   "words": [
+    {
+     "id": "syukur",
+     "de": "Dank",
+     "free": true
+    },
+    {
+     "id": "syarat",
+     "de": "Bedingung",
+     "free": true
+    }
+   ]
+  },
+  {
+   "kind": "see",
+   "noteKey": "lesson.aussprache.kh",
+   "words": [
+    {
+     "id": "akhir",
+     "de": "Ende"
+    },
+    {
+     "id": "khawatir",
+     "de": "besorgt"
+    }
+   ]
+  },
+  {
+   "kind": "see",
+   "noteKey": "lesson.aussprache.e",
+   "words": [
+    {
+     "id": "teman",
+     "de": "Freund"
+    },
+    {
+     "id": "enam",
+     "de": "sechs"
+    }
+   ]
+  },
+  {
+   "kind": "hear",
+   "id": "cepat",
+   "de": "schnell",
+   "distractors": [
+    "schön",
+    "weit",
+    "ehrlich"
+   ]
+  },
+  {
+   "kind": "hear",
+   "id": "jalan",
+   "de": "Straße",
+   "distractors": [
+    "Finger",
+    "Fenster",
+    "Antwort"
+   ]
+  },
+  {
+   "kind": "choose",
+   "id": "orang",
+   "de": "Mensch",
+   "distractors": [
+    "Berg",
+    "Banane",
+    "Wand"
+   ]
+  },
+  {
+   "kind": "choose",
+   "id": "akhir",
+   "de": "Ende",
+   "distractors": [
+    "Frage",
+    "Schmerz",
+    "besorgt"
+   ]
+  },
+  {
+   "kind": "type",
+   "id": "pisang",
+   "de": "Banane"
+  },
+  {
+   "kind": "type",
+   "id": "jari",
+   "de": "Finger"
+  }
+ ]
+}

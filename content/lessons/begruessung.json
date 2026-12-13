@@ -1,0 +1,123 @@
+{
+ "slug": "begruessung",
+ "titleKey": "lesson.begruessung.title",
+ "minutes": 4,
+ "steps": [
+  {
+   "kind": "see",
+   "noteKey": "lesson.begruessung.day",
+   "words": [
+    {
+     "id": "halo",
+     "de": "Hallo"
+    },
+    {
+     "id": "selamat pagi",
+     "de": "Guten Morgen"
+    },
+    {
+     "id": "selamat siang",
+     "de": "Guten Tag"
+    }
+   ]
+  },
+  {
+   "kind": "see",
+   "noteKey": "lesson.begruessung.evening",
+   "words": [
+    {
+     "id": "selamat sore",
+     "de": "Guten Abend"
+    },
+    {
+     "id": "selamat malam",
+     "de": "Gute Nacht"
+    }
+   ]
+  },
+  {
+   "kind": "see",
+   "noteKey": "lesson.begruessung.thanks",
+   "words": [
+    {
+     "id": "terima kasih",
+     "de": "Danke"
+    },
+    {
+     "id": "sama-sama",
+     "de": "Gern geschehen"
+    }
+   ]
+  },
+  {
+   "kind": "see",
+   "noteKey": "lesson.begruessung.how",
+   "words": [
+    {
+     "id": "apa kabar",
+     "de": "Wie geht es dir?"
+    },
+    {
+     "id": "baik",
+     "de": "gut",
+     "free": true
+    }
+   ]
+  },
+  {
+   "kind": "hear",
+   "id": "selamat pagi",
+   "de": "Guten Morgen",
+   "distractors": [
+    "Guten Tag",
+    "Guten Abend",
+    "Gute Nacht"
+   ]
+  },
+  {
+   "kind": "hear",
+   "id": "terima kasih",
+   "de": "Danke",
+   "distractors": [
+    "Hallo",
+    "Gern geschehen",
+    "Entschuldigung"
+   ]
+  },
+  {
+   "kind": "choose",
+   "id": "apa kabar",
+   "de": "Wie geht es dir?",
+   "distractors": [
+    "Danke",
+    "Hallo",
+    "Gute Nacht"
+   ]
+  },
+  {
+   "kind": "choose",
+   "id": "sama-sama",
+   "de": "Gern geschehen",
+   "distractors": [
+    "Danke",
+    "Entschuldigung",
+    "Hallo"
+   ]
+  },
+  {
+   "kind": "type",
+   "id": "halo",
+   "de": "Hallo"
+  },
+  {
+   "kind": "type",
+   "id": "terima kasih",
+   "de": "Danke"
+  },
+  {
+   "kind": "type",
+   "id": "selamat malam",
+   "de": "Gute Nacht"
+  }
+ ]
+}
