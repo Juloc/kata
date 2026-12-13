@@ -50,3 +50,7 @@
 /words/sources
 /learn
 /progress
+# the three lessons (slice 5): the first step of each; the walk through every step is the test LessonPageTests
+/lessons/aussprache
+/lessons/zahlen
+/lessons/begruessung
