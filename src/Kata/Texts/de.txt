@@ -37,3 +37,22 @@ sources.words = Wörter
 sources.back = Zurück zu den Wörtern
 
 connect.scope.demo = Die Demo lesen (die Start-App hat nichts dahinter; das zeigt nur, wie eine App ein Recht formuliert)
+
+# Heute (today.)
+today.greeting = Hallo
+today.count = {n} Wörter für heute
+today.split = {due} Wiederholungen, {new} neue
+today.start = Lernen
+today.none_title = Für heute ist alles geschafft
+today.none_text = Es ist nichts mehr offen. Komm morgen wieder, oder erhöhe in den Einstellungen die neuen Wörter pro Tag.
+today.goal = Tagesziel
+today.ring_text = {value} min
+today.ring_label = {value} von {max} Minuten
+today.goal_line = {minutes} von {goal} Minuten
+today.days = Lerntage
+today.days_count = {n} Lerntage
+today.days_note = In den letzten 5 Wochen.
+today.progress = Heute
+today.done_today = Antworten
+today.minutes_today = Lernzeit
+today.minutes_unit = min
