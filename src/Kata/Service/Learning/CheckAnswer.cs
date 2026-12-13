@@ -9,7 +9,7 @@ namespace Kata.Learning;
 /// the person rates it with <see cref="RateCard"/>. The answer is shown here for the first time, after the person has answered.
 /// </summary>
 [NoTool("a session of learning is run by the pages of the app")]
-public sealed class CheckAnswer(Zones zones) : Service<CheckAnswerInput, CheckResult>
+public sealed class CheckAnswer(Zones zones, TimeProvider clock) : Service<CheckAnswerInput, CheckResult>
 {
     public override ServiceInfo Info => new(Op.Write, "learn.write");
 
@@ -19,7 +19,7 @@ public sealed class CheckAnswer(Zones zones) : Service<CheckAnswerInput, CheckRe
     {
         var word = (await c.Tx.QueryAsync(LearnSql.OneWord, LearnSql.Word, c.Ct, c.In.WordId)).FirstOrDefault();
         if (word is null) return Error.NotFound();
-        var now = DateTimeOffset.UtcNow;
+        var now = clock.GetUtcNow();
         var card = await ReviewWrite.LoadCard(c.Tx, c.UserId, word.Id, c.Ct);
         var state = ReviewWrite.StateOf(card, now);
         var check = AnswerCheck.Check(c.In.Given, word.Accepted);
