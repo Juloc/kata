@@ -1,8 +1,16 @@
-# State (hand-over, 2026-12-13 22:15)
+# State (hand-over, 2026-12-13 23:10)
 
-**Now:** `build/words-ready` builds and passes on GitHub CI (run 49164055422: dotnet build, dotnet test tests/Kata.Tests with database and page budgets, docker image; all green, 22:10). It is `build/words` + `build/fix-words` (words review items 1-12, all compiled; none taken out) + the known faults and three merge compile fixes (`using Base.Data`, `using Base.Accounts`, a lambda for `Normalize`). Not run: `base/tools/check.sh` (file rules, walkthrough at 375/1440), because the local queue was full; PR #2 into `dev` is open.
+**`dev` now holds slices 1-5:** word list with the 570 starter words, the learning logic (FSRS, answer check, safety check), learning data and services, the pages Heute and Lernen with the learner settings, and the three lessons; the words review fixes 1-12 are in. **GitHub CI is green** on it (build, tests with database and page budgets, Docker image; run 49166285373). The repository is public (owner's yes in the coordinator's form, 13 Dec).
 
-**Next:** fix what CI reports on this branch; look at `/`, `/learn`, `/words`, `/lessons/*` at 375 and 1440 px; merge PR #2 into `dev`; delete the merged build branches; sync base (newest tag) and switch to base's parts (`docs/PLAN-SLICES.md`).
+**Not checked:** the pages were never looked at in a browser, and `base/tools/check.sh` (file rules, walkthrough at 375/1440, light/dark) has not run: the local queue gave tier 3 no slot tonight.
+
+**Next step (in this order):**
+1. `SHOTS_OUT=<scratch> SHOTS_PAGES="today=/ learn=/learn words=/words lesson=/lessons/aussprache settings=/settings" devq nice -n 10 dev/screenshots.sh`, look at every picture (phone and wide, light and dark), fix what is broken.
+2. Delete the merged branches `build/words`, `build/words-ready`, `build/fix-words`, `build/fix-learn`, `build/lessons`, `build/learn-pages`, `build/learn-data`.
+3. Sync base to its newest tag (`scripts/sync-base.sh`) and switch to base's parts (`docs/PLAN-SLICES.md` "Switch to base's parts"); since the owner's rule of 13 Dec (C-14) Kata builds a missing part directly in base instead of waiting.
+4. Slice 6 (offline) per `docs/PLAN.md`.
+
+**Open in the user concept** (from the 17:15 notes below): lesson tiles on Heute, the progress numbers, "Diese Runde", the card's topic and part of speech, the date under the greeting.
 
 ## Before (2026-12-13 17:15)
 
