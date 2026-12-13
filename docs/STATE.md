@@ -1,4 +1,10 @@
-# State (hand-over, 2026-12-13 17:15)
+# State (hand-over, 2026-12-13 22:15)
+
+**Now:** branch `build/words-ready` = `build/words` + `build/fix-words` (words review items 1-12, merged) + the two known faults fixed. PR #2 into `dev` runs the first CI build on GitHub (the local queue was full: load near 70, kata is tier 3). Until that run is green, nothing of 12/13 December is compiled or tested. Pages not looked at yet.
+
+**Next:** fix what CI reports on this branch; look at `/`, `/learn`, `/words`, `/lessons/*` at 375 and 1440 px; merge PR #2 into `dev`; delete the merged build branches; sync base (newest tag) and switch to base's parts (`docs/PLAN-SLICES.md`).
+
+## Before (2026-12-13 17:15)
 
 **Stopped at 17:10 on the coordinator's order (token limit); restart after midnight.** Nothing of today has been compiled or tested, because devq tier 3 never got a slot.
 
