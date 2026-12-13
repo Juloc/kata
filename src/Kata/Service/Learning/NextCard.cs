@@ -9,7 +9,7 @@ namespace Kata.Learning;
 /// words up to what is left of the person's daily limit. A new word has no card row yet; its card is made by its first review. A word whose answer cannot be hidden in an exercise is left out.
 /// </summary>
 [NoTool("a session of learning is run by the pages of the app")]
-public sealed class NextCard : Service<None, NextCardResult>
+public sealed class NextCard(Zones zones) : Service<None, NextCardResult>
 {
     public override ServiceInfo Info => new(Op.Read, "words.read");
 
@@ -19,7 +19,7 @@ public sealed class NextCard : Service<None, NextCardResult>
     protected override async ValueTask<Result<NextCardResult>> Run(Call<None> c)
     {
         var now = DateTimeOffset.UtcNow;
-        var dayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
+        var dayStart = LearnDay.Start(now, zones.For(c.Caller));      // the day of the person's own clock
         var batch = c.Sql.Batch();
         var settings = batch.Add("select new_per_day from learner_settings where user_id = $1", r => r.GetInt32(0), c.UserId);
         var started = batch.Add(TodaySql.NewToday, r => r.GetInt32(0), c.UserId, dayStart);

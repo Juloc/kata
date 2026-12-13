@@ -215,4 +215,37 @@ public class LearningServiceTests
         Assert.True(again.Ok);
         Assert.Equal(new LearnerSettings(5, 15, true, 1.5), (await As(kit, token, Svc<ReadLearnerSettings>(kit), default(None))).Value);
     }
+
+    [Fact]
+    public void The_day_starts_at_midnight_of_the_zone_of_the_person()
+    {
+        var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+        // 00:30 in Berlin on 13 Dec is 23:30 UTC on 12 Dec: it belongs to the 13th, whose day began at 23:00 UTC
+        var review = new DateTimeOffset(2026, 12, 12, 23, 30, 0, TimeSpan.Zero);
+        var start = LearnDay.Start(review, berlin);
+        Assert.Equal(new DateTimeOffset(2026, 12, 12, 23, 0, 0, TimeSpan.Zero), start);
+        Assert.True(review >= start);
+        // summer time: the 35-day list starts 34 days back at local midnight
+        Assert.Equal(new DateTimeOffset(2026, 6, 30, 22, 0, 0, TimeSpan.Zero), LearnDay.Start(new DateTimeOffset(2026, 7, 5, 10, 0, 0, TimeSpan.Zero), berlin, 5));
+        Assert.Equal(new DateTimeOffset(2026, 12, 13, 0, 0, 0, TimeSpan.Zero), LearnDay.Start(new DateTimeOffset(2026, 12, 13, 8, 0, 0, TimeSpan.Zero), TimeZoneInfo.Utc));
+    }
+
+    [Fact]
+    public async Task Today_counts_the_day_of_the_zone_of_the_person()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (id, token) = await kit.AddPersonAsync("Learner Zone", "member");
+        // one of these two zones is on another calendar day than UTC at any moment
+        var now = DateTimeOffset.UtcNow;
+        var zone = TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById("Pacific/Kiritimati")).Date != now.UtcDateTime.Date ? "Pacific/Kiritimati" : "Pacific/Pago_Pago";
+        await Exec(kit, "insert into user_settings (user_id, key, value) values ($1, 'zone', to_jsonb($2::text))", id, zone);
+        var (word, answer) = await AWord(kit);
+        Assert.True((await As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), answer, Rating.Good))).Ok);
+
+        var today = await As(kit, token, Svc<ReadToday>(kit), default(None));
+        Assert.Equal(1, today.Value.DoneToday);
+        var local = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById(zone)).Date);
+        Assert.Equal([local], today.Value.Days);
+        Assert.NotEqual(DateOnly.FromDateTime(DateTime.UtcNow), local);
+    }
 }
