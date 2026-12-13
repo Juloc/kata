@@ -1,13 +1,9 @@
 # State (hand-over)
 
-Branch `build/words` (from `dev` f58b981): slices 1 and 2 of `PLAN.md`.
+Branch `build/words` (slices 1 to 3 of `PLAN.md`), merged with `build/learning`. Base copy is 2.0.0-dev.68; v2.0.0 is released and is synced after this lands in `dev`.
 
-Done: the four places (Heute, Lernen, Fortschritt are empty states "comes in the next step"); migrations 003 (sources, topics, words, word_answers, word_forms) and 004 (drops the start app's items); the starter import at start (checked SHA-256, idempotent, no examples); the word list `/words` with search, topic chips, speaker, side panel and `/words/sources`; the start app's Items feature removed, settings kept.
-
-Not yet: learning (FSRS), the strength mark in the list (a place is kept), offline, AI, the lessons. The base chief still has to hear about the speech stopgap (`Components/Speak/`) and the third interface language.
-
-Check with `base/tools/check.sh`; the starter words are in `content/starter/` (CC BY 4.0, see its LICENSE.md).
-
-## Paused (2026-12-12)
-
-The owner paused the side apps to focus on JulOS, the main apps, To-Do and Calendar. This branch holds the builder's work as it stood when its session ended: **not built, not checked, not looked at** (no `check.sh` run, no screenshots). It is not merged into `dev`. To go on: run `base/tools/check.sh` through `devq nice -n 10`, fix what fails, look at `/words` at 375 px and 1440 px, light and dark, then merge into `dev`. Still open from the plan: tell the base chief about the third language, the offline part, the timed reminder and the speech stopgap (a note waits with the JulOS chief).
+- **Slices 1 and 2:** the four places (Heute, Lernen, Fortschritt are empty states for now); migrations 003 (sources, topics, words, word_answers, word_forms) and 004 (drops the start app's items); the starter import at start (SHA-256 checked, idempotent); the word list `/words` with search, topic chips, speaker, side panel and `/words/sources`.
+- **Slice 3:** `src/Kata/Logic/Learning/` (`Fsrs`, `AnswerCheck`, `TextFold`, `ExerciseSafety`, `SessionOrder`), pure and tested, a stopgap for base (C-14). `TextFold` is a small NFKC stand-in, because the app runs with invariant globalization.
+- **Next:** `docs/PLAN-SLICES.md` (4a data and services, 5 lessons, 4b pages, 6 offline).
+- **Base wishes** (sent to the base chief on 2026-12-13): Indonesian as a third language, offline data and speech are on base's list for 2.1; base has no timed trigger, so Kata builds the daily reminder worker itself (milestone 2).
+- **Not checked yet:** the full check of this branch is waiting in devq (tier 3), and the pages have not been looked at.

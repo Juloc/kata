@@ -13,3 +13,7 @@ One sentence per small decision, with its reason.
 - The word list is ordered by the Indonesian word and pages by cursor (50 a page); the topic chips and the search ask the server, so all 570 words are searched, not only the page on the screen.
 - The speaker button is written hidden and shown by script only where `speechSynthesis` exists, so no row has a button that does nothing without script (PAGE-01); a press without an Indonesian voice shows a quiet hint instead of speaking with a wrong voice.
 - Topic chips are written by a small component because the language of the person is known only when writing; the topic names go to the page in both languages.
+One sentence each, with the reason.
+
+- Learning logic (`src/Kata/Logic/Learning/`) is pure code over records with the clock passed in, no pages and no database, because it can then be tested exactly and moved to base unchanged; the scheduler is a port of `kata-fsrs-1.0` of the old app with its golden-master values, so progress numbers stay comparable.
+- The typo hint of the answer check allows distance 1 for words up to 7 letters and 2 for longer ones, and is only shown, never accepted, because a near miss is still a wrong answer.
