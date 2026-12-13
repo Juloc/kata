@@ -103,4 +103,38 @@ public class StarterImportTests
         Assert.Equal(0, await Count(db, "select count(*) from information_schema.tables where table_schema = current_schema() and table_name in ('sentences', 'examples')"));
         Assert.Equal(0, await Count(db, "select count(*) from words where note like '%Kata Starter%' or note <> ''"));
     }
+
+    [Fact]
+    public async Task A_second_start_with_the_same_pack_writes_nothing()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var db = kit.App.Services.GetRequiredService<NpgsqlDataSource>();
+        await using (var edit = db.CreateCommand("update words set german = 'edited by an admin' where id = (select id from words order by id limit 1)")) await edit.ExecuteNonQueryAsync();
+        await StarterImportAtStart.RunAsync(db);
+        Assert.Equal(1, await Count(db, "select count(*) from words where german = 'edited by an admin'"));
+        Assert.Equal(1, await Count(db, "select count(*) from import_state"));
+    }
+
+    [Fact]
+    public async Task An_alternative_the_pack_dropped_is_removed()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var db = kit.App.Services.GetRequiredService<NpgsqlDataSource>();
+        var (manifest, parts) = StarterPackTests.Files();
+        var pack = StarterPackReader.Read(manifest, parts);
+        var entry = pack.Entries.First();
+        var withAlt = pack with { Entries = [.. pack.Entries.Select(e => e == entry ? e with { Alternatives = ["zzz kata alt"] } : e)] };
+        await Run(db, withAlt);
+        Assert.Equal(1, await Count(db, "select count(*) from word_answers where normalized = 'zzz kata alt'"));
+        await Run(db, pack with { Entries = [.. pack.Entries.Select(e => e == entry ? e with { Alternatives = [] } : e)] });
+        Assert.Equal(0, await Count(db, "select count(*) from word_answers where normalized = 'zzz kata alt'"));
+        Assert.Equal(570, await Count(db, "select count(*) from word_answers where is_primary"));
+    }
+
+    private static async Task Run(NpgsqlDataSource db, StarterPack pack)
+    {
+        await using var tx = await Base.Data.SqlTx.BeginAsync(db, default);
+        await StarterImport.RunAsync(tx, pack, default);
+        await tx.CommitAsync(default);
+    }
 }
