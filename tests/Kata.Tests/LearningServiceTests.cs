@@ -366,4 +366,20 @@ public class LearningServiceTests
         await Exec(kit, "update cards set due_at = now() - interval '1 minute' where user_id = $1", id);
         Assert.True((await As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), answer, Rating.Good))).Ok);
     }
+
+    [Fact]
+    public async Task A_word_with_cards_cannot_be_deleted_but_a_person_takes_their_cards_along()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (id, token) = await kit.AddPersonAsync("Learner Delete", "admin");
+        var (word, answer) = await AWord(kit);
+        Assert.True((await As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), answer, Rating.Good))).Ok);
+
+        var ex = await Assert.ThrowsAsync<PostgresException>(() => Exec(kit, "delete from words where id = $1", word));
+        Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, ex.SqlState);
+        Assert.Equal(1, await Count(kit, "select count(*) from reviews where user_id = $1", id));
+        // the person's rows still go with the person (AUTH-12)
+        await Exec(kit, "delete from users where id = $1", id);
+        Assert.Equal(0, await Count(kit, "select count(*) from cards where user_id = $1", id));
+    }
 }
