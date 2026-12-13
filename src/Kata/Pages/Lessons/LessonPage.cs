@@ -15,7 +15,7 @@ internal sealed class Speaker(string text) : IComponent
 /// <summary>
 /// A short guided lesson, one step per request (docs/PLAN-SLICES.md, part 5). The state is the step number in the form (a post with the session's token, SEC-04), so it works without script; the speaker is the only part that needs script.
 /// A step to see goes on with "Next"; a question (hear, choose, type) is answered, then the result line stands under it with "Next". The last "Next" writes the lesson as done and shows the done card.
-/// What a person sends is never believed: the step is clamped to the lesson, a choice must be one of the four, a typed answer goes through <see cref="AnswerCheck"/>.
+/// What a person sends is never believed: a step number outside the lesson shows the first step and marks nothing, a choice must be one of the four, a typed answer goes through <see cref="AnswerCheck"/>.
 /// </summary>
 [Page("/lessons/{slug}", "words.read", MaxBody = 4096)]
 public sealed class LessonPage(MarkLessonDone mark) : Page
@@ -36,24 +36,26 @@ public sealed class LessonPage(MarkLessonDone mark) : Page
     {
         if (LessonLibrary.Find(c.Route("slug")) is not { } lesson) return PageResult.Fail(Error.NotFound());
         _lesson = lesson;
-        // "step" is posted by the buttons that answer a step, "next" by the button that leaves it (both are the step the form belongs to; never believed beyond the clamp)
+        // "step" is posted by the buttons that answer a step, "next" by the button that leaves it (both are the step the form belongs to; a number outside the lesson is refused)
         var leaving = form.Get("next").Length > 0;
         // a choice button posts "step:place" (the number of the step and the place of the choice among the four), a check button only the step
         var posted = (leaving ? form.Get("next") : form.Get("step")).Split(':');
-        _index = int.TryParse(posted[0], out var step) ? Math.Clamp(step, 0, lesson.Steps.Count - 1) : 0;
+        // a number outside the lesson is no step: the lesson shows its first step again and nothing is marked (the last step can only be left from the last step)
+        if (!int.TryParse(posted[0], out var step) || step < 0 || step >= lesson.Steps.Count) return PageResult.Render();
+        _index = step;
         var current = lesson.Steps[_index];
         if (current.IsQuestion && !leaving)
         {
             _showResult = true;
             _given = form.Get("answer");
-            if (current.Kind != LessonStep.Type && posted.Length == 2 && int.TryParse(posted[1], out var place) && place >= 0 && place < current.Options(_index).Count) _given = current.Options(_index)[place];
+            if (current.Kind != LessonStep.Type && posted.Length == 2 && int.TryParse(posted[1], out var place) && place >= 0 && place < current.Options(_lesson.Slug).Count) _given = current.Options(_lesson.Slug)[place];
             if (current.Kind == LessonStep.Type)
             {
                 var result = AnswerCheck.Check(_given, [current.Id!]);
                 _right = result.Accepted;
                 _hint = result.TypoHint ?? "";
             }
-            else _right = current.Options(_index).Contains(_given) && _given == current.De;
+            else _right = current.Options(_lesson.Slug).Contains(_given) && _given == current.De;
             return PageResult.Render();
         }
         if (_index + 1 < lesson.Steps.Count) { _index++; return PageResult.Render(); }
@@ -98,7 +100,7 @@ public sealed class LessonPage(MarkLessonDone mark) : Page
             if (step.Kind == LessonStep.Type)
                 body.Add(new Form(action, new FormControl("answer", "lesson.answer", Form, ControlKind.Text, 60).Autofocus().Hints("off"), new Button("lesson.check") { IconName = Ic.Check, Name = "step", Value = n }) { Id = "lesson-step-" + n });
             else
-                body.Add(new Form(action, new El(Tag.Div, step.Options(_index).Select((o, k) => (IComponent)new Button("lesson.option", ButtonKind.Tonal) { Words = [("text", o)], Name = "step", Value = n + ":" + k }).ToArray()).Class("lesson-choices")) { Id = "lesson-step-" + n });
+                body.Add(new Form(action, new El(Tag.Div, step.Options(_lesson.Slug).Select((o, k) => (IComponent)new Button("lesson.option", ButtonKind.Tonal) { Words = [("text", o)], Name = "step", Value = n + ":" + k }).ToArray()).Class("lesson-choices")) { Id = "lesson-step-" + n });
         }
         else
         {

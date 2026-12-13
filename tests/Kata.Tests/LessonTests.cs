@@ -34,25 +34,32 @@ public class LessonFileTests
                 {
                     Assert.False(string.IsNullOrWhiteSpace(step.Id) || string.IsNullOrWhiteSpace(step.De), $"{lesson.Slug} step {i}");
                     if (step.Kind != LessonStep.Type) Assert.Equal(3, step.Distractors!.Count);
-                    var safe = Kata.Logic.Learning.ExerciseSafety.Validate(step.ToTask(i));
+                    var safe = Kata.Logic.Learning.ExerciseSafety.Validate(step.ToTask(lesson.Slug));
                     Assert.True(safe.IsSafe, $"{lesson.Slug} step {i}: {string.Join(", ", safe.Errors)}");
                 }
                 if (step.Kind == LessonStep.See)
                     foreach (var w in step.Words!)
                     {
-                        var task = new LessonStep("see", step.NoteKey, [w], null, null, null).ToTask(i);
+                        var task = new LessonStep("see", step.NoteKey, [w], null, null, null).ToTask(lesson.Slug);
                         Assert.True(Kata.Logic.Learning.ExerciseSafety.Validate(task).IsSafe, $"{lesson.Slug} step {i} {w.Id}");
                     }
             }
     }
 
     [Fact]
-    public void The_right_answer_changes_its_place_and_is_always_among_the_four()
+    public void The_four_choices_are_stable_hold_the_right_answer_and_show_no_pattern()
     {
-        var step = LessonLibrary.Find("zahlen")!.Steps.First(s => s.Kind == LessonStep.Choose);
-        var places = Enumerable.Range(0, 4).Select(i => step.Options(i).ToList().IndexOf(step.De!)).ToArray();
-        Assert.Equal(4, places.Distinct().Count());
-        Assert.All(Enumerable.Range(0, 4), i => Assert.Equal(4, step.Options(i).Distinct().Count()));
+        var places = new List<int>();
+        foreach (var lesson in LessonLibrary.Lessons)
+            foreach (var step in lesson.Steps.Where(s => s.Kind is LessonStep.Hear or LessonStep.Choose))
+            {
+                var options = step.Options(lesson.Slug);
+                Assert.Equal(options, step.Options(lesson.Slug));                 // the same on every request
+                Assert.Equal(4, options.Distinct().Count());
+                Assert.Contains(step.De!, options);
+                places.Add(options.ToList().IndexOf(step.De!));
+            }
+        Assert.True(places.Distinct().Count() >= 3, "the right answer stands at (almost) the same place in every step");
     }
 
     [Fact]
@@ -127,7 +134,7 @@ public class LessonPageTests
                 // a choice button posts "step:place", the check button of a typed answer posts the step and the typed text
                 html = s.Kind == LessonStep.Type
                     ? await PostAsync(kit, "/lessons/" + slug, session, [("step", i.ToString()), ("answer", s.Id!.ToUpperInvariant() + " "), .. extra])
-                    : await PostAsync(kit, "/lessons/" + slug, session, [("step", i + ":" + s.Options(i).ToList().IndexOf(s.De!)), .. extra]);
+                    : await PostAsync(kit, "/lessons/" + slug, session, [("step", i + ":" + s.Options(slug).ToList().IndexOf(s.De!)), .. extra]);
                 Assert.Contains("Richtig.", html);       // a typed answer in capitals with a space is right through AnswerCheck
             }
             html = await PostAsync(kit, "/lessons/" + slug, session, [leave, .. extra]);
@@ -167,13 +174,30 @@ public class LessonPageTests
     }
 
     [Fact]
+    public async Task A_step_number_outside_the_lesson_marks_nothing()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (id, session) = await kit.AddPersonAsync("Lesson Skipper", "member");
+        var count = LessonLibrary.Find("zahlen")!.Steps.Count;
+        foreach (var next in new[] { "999", count.ToString(), "-1", "x" })
+        {
+            var html = await PostAsync(kit, "/lessons/zahlen", session, ("next", next));
+            Assert.DoesNotContain("Lektion geschafft", html);
+        }
+        Assert.Equal(0, await RowsAsync(kit, id));
+        // the real last step leaves the lesson and marks it
+        Assert.Contains("Lektion geschafft", await PostAsync(kit, "/lessons/zahlen", session, ("next", (count - 1).ToString())));
+        Assert.Equal(1, await RowsAsync(kit, id));
+    }
+
+    [Fact]
     public async Task A_wrong_choice_and_a_near_miss_are_not_right_and_an_unknown_lesson_is_not_found()
     {
         await using var kit = await AppKit.StartAsync();
         var (_, session) = await kit.AddPersonAsync("Lesson Reader", "member");
         var lesson = LessonLibrary.Find("zahlen")!;
         var choose = lesson.Steps.Select((s, i) => (s, i)).First(x => x.s.Kind == LessonStep.Choose);
-        var wrong = await PostAsync(kit, "/lessons/zahlen", session, ("step", choose.i + ":" + (choose.s.Options(choose.i).ToList().IndexOf(choose.s.De!) + 1) % 4));
+        var wrong = await PostAsync(kit, "/lessons/zahlen", session, ("step", choose.i + ":" + (choose.s.Options("zahlen").ToList().IndexOf(choose.s.De!) + 1) % 4));
         Assert.Contains("Nicht ganz", wrong);
         var typed = lesson.Steps.Select((s, i) => (s, i)).First(x => x.s.Kind == LessonStep.Type);
         var near = await PostAsync(kit, "/lessons/zahlen", session, ("step", typed.i.ToString()), ("answer", typed.s.Id![..^1]));
