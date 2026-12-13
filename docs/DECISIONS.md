@@ -17,3 +17,5 @@ One sentence each, with the reason.
 
 - Learning logic (`src/Kata/Logic/Learning/`) is pure code over records with the clock passed in, no pages and no database, because it can then be tested exactly and moved to base unchanged; the scheduler is a port of `kata-fsrs-1.0` of the old app with its golden-master values, so progress numbers stay comparable.
 - The typo hint of the answer check allows distance 1 for words up to 7 letters and 2 for longer ones, and is only shown, never accepted, because a near miss is still a wrong answer.
+- The first release v0.1.0 comes as soon as online learning works (word list, lessons, Heute, Lernen); offline and the desk widget follow in v0.2, because the owner wants the app in use soon (owner, 2026-12-13).
+- The repository becomes public at the first release, after a privacy check of the whole history (C-06), because the starter words are CC BY 4.0 anyway and the image is built on GitHub (owner, 2026-12-13).
