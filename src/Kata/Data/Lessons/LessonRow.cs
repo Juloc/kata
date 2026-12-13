@@ -1,0 +1,7 @@
+namespace Kata.Lessons;
+
+/// <summary>A lesson for a tile: its address name, the key of its title, its minutes and whether this person has finished it.</summary>
+public sealed record LessonRow(string Slug, string TitleKey, int Minutes, bool Done);
+
+/// <summary>The lesson to mark as done. It names no person: the service takes the caller (DATA-03), so nobody can mark for another.</summary>
+public sealed record MarkLesson(string Slug);
