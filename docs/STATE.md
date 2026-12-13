@@ -1,4 +1,16 @@
-# State (hand-over)
+# State (hand-over, 2026-12-13 17:15)
+
+**Stopped at 17:10 on the coordinator's order (token limit); restart after midnight.** Nothing of today has been compiled or tested, because devq tier 3 never got a slot.
+
+- `build/words` (pushed) holds: slices 1-3, part 4a (learning data and services), the learning review fixes (`build/fix-learn`), part 5 lessons (with gate fixes) and part 4b Heute/Lernen (with gate fixes). Reviews and the verified fix list are in `docs/reviews/2026-12-13-*`.
+- `build/fix-words` (pushed): words review items 1-4 committed; items 5-12 are a work-in-progress commit, not compiled. It also adds `learn.write` to the member role, which the merged code needs. Next: finish items 5-12, merge into build/words.
+- Then ONE bundled `devq nice -n 10 dotnet build -v q`, fix compile errors, ONE `check.sh --quick`, then the full check with walkthrough, look at /, /learn, /words and /lessons/* at 375 and 1440 light/dark, then merge into dev.
+- Waiting for base: SpeakButton with a rate and TextFold.Fold (dev.4), DaySquares and DayLabel.WriteDate; Indonesian UI (dev.3), sync with base's `scripts/sync-base.sh`, plan in `docs/PLAN-SLICES.md` "Switch to base's parts".
+- Open in the user concept: lesson tiles on Heute, progress numbers, "Diese Runde", the card's topic and part of speech, the date under the greeting.
+- No release while any stopgap is in the app (owner). v0.1.0 = online learning; the repo becomes public then, after a privacy check of the whole history.
+
+## Earlier notes
+
 
 Branch `build/words` (slices 1 to 3 of `PLAN.md`), merged with `build/learning`. Base copy is 2.0.0-dev.68; v2.0.0 is released and is synced after this lands in `dev`.
 
