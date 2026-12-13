@@ -1,0 +1,218 @@
+using Base.Core;
+using Base.Service;
+using Kata.Learning;
+using Kata.Logic.Learning;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace Kata.Tests;
+
+/// <summary>The services of a learning session against a real database (BASE_TEST_DB), called as a signed-in person, without any page.</summary>
+public class LearningServiceTests
+{
+    private static async Task<Result<TOut>> As<TIn, TOut>(AppKit kit, string token, Service<TIn, TOut> service, TIn input)
+    {
+        await using var scope = kit.App.Services.CreateAsyncScope();
+        var request = scope.ServiceProvider.GetRequiredService<RequestScope>();
+        await request.ResolveCallerAsync(token, CancellationToken.None);
+        return await request.Run(service, input, CancellationToken.None);
+    }
+
+    private static T Svc<T>(AppKit kit) where T : notnull => kit.App.Services.GetRequiredService<T>();
+
+    private static async Task<long> Count(AppKit kit, string sql, params object[] args)
+    {
+        await using var cmd = kit.App.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand(sql);
+        foreach (var a in args) cmd.Parameters.Add(new NpgsqlParameter { Value = a });
+        return (long)(await cmd.ExecuteScalarAsync())!;
+    }
+
+    private static async Task Exec(AppKit kit, string sql, params object[] args)
+    {
+        await using var cmd = kit.App.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand(sql);
+        foreach (var a in args) cmd.Parameters.Add(new NpgsqlParameter { Value = a });
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>A word with its primary answer.</summary>
+    private static async Task<(Guid Id, string Answer)> AWord(AppKit kit)
+    {
+        await using var cmd = kit.App.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand(
+            "select w.id, a.text from words w join word_answers a on a.word = w.id and a.is_primary where w.status = 'published' order by w.external_id limit 1");
+        await using var r = await cmd.ExecuteReaderAsync();
+        await r.ReadAsync();
+        return (r.GetGuid(0), r.GetString(1));
+    }
+
+    [Fact]
+    public async Task The_same_client_event_id_twice_writes_one_review()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (id, token) = await kit.AddPersonAsync("Learner One", "member");
+        var (word, answer) = await AWord(kit);
+        var e = Guid.CreateVersion7();
+
+        var first = await As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, e, answer, Rating.Good));
+        var again = await As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, e, answer, Rating.Easy));
+        Assert.True(first.Ok && again.Ok);
+        Assert.False(first.Value.Repeated);
+        Assert.True(again.Value.Repeated);
+        Assert.Equal(Rating.Good, again.Value.Rating);                       // the first result, not the second rating
+        Assert.Equal(first.Value.Due, again.Value.Due);
+        Assert.Equal(1, await Count(kit, "select count(*) from reviews where user_id = $1", id));
+        Assert.Equal(1, await Count(kit, "select reps from cards where user_id = $1", id));
+        Assert.Equal(Fsrs.Version, await Scheduler(kit, id));
+
+        // a wrong answer sent twice is one review too
+        var w = Guid.CreateVersion7();
+        var check = new CheckAnswerInput(word, "zzzzzz", w);
+        await As(kit, token, Svc<CheckAnswer>(kit), check);
+        var second = await As(kit, token, Svc<CheckAnswer>(kit), check);
+        Assert.True(second.Ok);
+        Assert.Equal(2, await Count(kit, "select count(*) from reviews where user_id = $1", id));
+        Assert.Equal(2, await Count(kit, "select reps from cards where user_id = $1", id));
+    }
+
+    private static async Task<string> Scheduler(AppKit kit, Guid id)
+    {
+        await using var cmd = kit.App.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("select scheduler from reviews where user_id = $1 limit 1");
+        cmd.Parameters.Add(new NpgsqlParameter { Value = id });
+        return (string)(await cmd.ExecuteScalarAsync())!;
+    }
+
+    [Fact]
+    public async Task A_person_never_reads_or_rates_the_card_of_another_person()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (a, tokenA) = await kit.AddPersonAsync("Learner A", "member");
+        var (b, tokenB) = await kit.AddPersonAsync("Learner B", "member");
+        var (word, answer) = await AWord(kit);
+        var e = Guid.CreateVersion7();
+        Assert.True((await As(kit, tokenA, Svc<RateCard>(kit), new RateCardInput(word, e, answer, Rating.Easy))).Ok);
+        var cardA = await Count(kit, "select reps from cards where user_id = $1", a);
+
+        // B uses the event id of A: it is B's own id space, so B gets a review of B's own card and A's card stays as it was
+        var rated = await As(kit, tokenB, Svc<RateCard>(kit), new RateCardInput(word, e, answer, Rating.Hard));
+        Assert.True(rated.Ok);
+        Assert.False(rated.Value.Repeated);
+        Assert.Equal(cardA, await Count(kit, "select reps from cards where user_id = $1", a));
+        Assert.Equal(1, await Count(kit, "select count(*) from reviews where user_id = $1", a));
+        Assert.Equal(1, await Count(kit, "select count(*) from reviews where user_id = $1", b));
+        Assert.Equal(2, await Count(kit, "select count(*) from cards where user_id in ($1, $2)", a, b));
+
+        // B sees nothing of A's learning: today's numbers count only B's reviews
+        var today = await As(kit, tokenB, Svc<ReadToday>(kit), default(None));
+        Assert.Equal(1, today.Value.DoneToday);
+
+        // a word that does not exist is NotFound, and a person without a session is refused
+        var missing = await As(kit, tokenA, Svc<RateCard>(kit), new RateCardInput(Guid.NewGuid(), Guid.CreateVersion7(), "x", Rating.Good));
+        Assert.Equal(ErrorKind.NotFound, missing.Error!.Kind);
+        var nobody = await As(kit, "no-such-session", Svc<NextCard>(kit), default(None));
+        Assert.Equal(ErrorKind.Unauthorized, nobody.Error!.Kind);
+    }
+
+    [Fact]
+    public async Task A_wrong_answer_is_rated_Again_automatically()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (id, token) = await kit.AddPersonAsync("Learner Wrong", "member");
+        var (word, answer) = await AWord(kit);
+
+        var wrong = await As(kit, token, Svc<CheckAnswer>(kit), new CheckAnswerInput(word, "zzzzzz", Guid.CreateVersion7(), 1200));
+        Assert.True(wrong.Ok);
+        Assert.False(wrong.Value.Correct);
+        Assert.True(wrong.Value.RatedAgain);
+        Assert.Equal(answer, wrong.Value.PrimaryAnswer);
+        Assert.Equal(1, await Count(kit, "select count(*) from reviews where user_id = $1 and rating = 1 and not correct", id));
+
+        // a right answer writes nothing until it is rated
+        var right = await As(kit, token, Svc<CheckAnswer>(kit), new CheckAnswerInput(word, answer.ToUpperInvariant(), Guid.CreateVersion7()));
+        Assert.True(right.Value.Correct);
+        Assert.False(right.Value.RatedAgain);
+        Assert.True(right.Value.HardDue < right.Value.GoodDue && right.Value.GoodDue < right.Value.EasyDue);
+        Assert.Equal(1, await Count(kit, "select count(*) from reviews where user_id = $1", id));
+
+        // a wrong answer cannot be rated better than Again, whatever the page sends
+        var forced = await As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), "zzzzzz", Rating.Easy));
+        Assert.Equal(Rating.Again, forced.Value.Rating);
+        Assert.False(forced.Value.Correct);
+
+        // Again is not a rating a person can choose
+        var again = await As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), answer, Rating.Again));
+        Assert.Contains("rating", again.Error!.Fields!.Keys);
+    }
+
+    [Fact]
+    public async Task A_new_card_is_chosen_from_four_and_a_strong_card_is_typed()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (id, token) = await kit.AddPersonAsync("Learner Mode", "member");
+
+        var first = await As(kit, token, Svc<NextCard>(kit), default(None));
+        Assert.True(first.Ok && !first.Value.Done);
+        var card = first.Value.Card!;
+        Assert.True(card.IsNew);
+        Assert.Equal(ResponseMode.MultipleChoice, card.Mode);
+        Assert.Equal(4, card.Options.Count);
+        Assert.Equal(4, card.Options.Distinct().Count());
+        Assert.NotEqual(Guid.Empty, card.ClientEventId);
+
+        // the answer of the card is one of the four, and no accepted answer of the word is a second one
+        var check = await As(kit, token, Svc<CheckAnswer>(kit), new CheckAnswerInput(card.WordId, "zzzzzz", Guid.CreateVersion7()));
+        Assert.Contains(check.Value.PrimaryAnswer, card.Options);
+        await using (var cmd = kit.App.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("select text from word_answers where word = $1 and not is_primary"))
+        {
+            cmd.Parameters.Add(new NpgsqlParameter { Value = card.WordId });
+            await using var r = await cmd.ExecuteReaderAsync();
+            while (await r.ReadAsync()) Assert.DoesNotContain(r.GetString(0), card.Options);
+        }
+
+        // the card becomes strong and due: now it is typed
+        await Exec(kit, "update cards set reps = 6, stability = 30, due_at = now() - interval '2 days' where user_id = $1", id);
+        var strong = await As(kit, token, Svc<NextCard>(kit), default(None));
+        Assert.Equal(card.WordId, strong.Value.Card!.WordId);
+        Assert.Equal(ResponseMode.Typed, strong.Value.Card.Mode);
+        Assert.Empty(strong.Value.Card.Options);
+        Assert.False(strong.Value.Card.IsNew);
+    }
+
+    [Fact]
+    public async Task The_daily_limit_of_new_words_ends_the_session()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (_, token) = await kit.AddPersonAsync("Learner Limit", "member");
+        Assert.True((await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettings(NewPerDay: 1))).Ok);
+        var today = await As(kit, token, Svc<ReadToday>(kit), default(None));
+        Assert.Equal(1, today.Value.New);
+        Assert.Equal(0, today.Value.Due);
+        var card = (await As(kit, token, Svc<NextCard>(kit), default(None))).Value.Card!;
+        await As(kit, token, Svc<CheckAnswer>(kit), new CheckAnswerInput(card.WordId, "zzzzzz", card.ClientEventId, 30000));
+        var after = await As(kit, token, Svc<ReadToday>(kit), default(None));
+        Assert.Equal(0, after.Value.New);
+        Assert.Equal(1, after.Value.DoneToday);
+        Assert.Contains(DateOnly.FromDateTime(DateTime.UtcNow), after.Value.Days);
+        // the wrong card is due again in ten minutes, so nothing is open now
+        Assert.True((await As(kit, token, Svc<NextCard>(kit), default(None))).Value.Done);
+    }
+
+    [Fact]
+    public async Task Settings_out_of_range_are_rejected_with_every_wrong_field()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (_, token) = await kit.AddPersonAsync("Learner Settings", "member");
+
+        var defaults = await As(kit, token, Svc<ReadLearnerSettings>(kit), default(None));
+        Assert.Equal(new LearnerSettings(10, 10, true, 1.0), defaults.Value);
+
+        var bad = await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettings(31, 0, true, 2.0));
+        Assert.Equal(ErrorKind.Invalid, bad.Error!.Kind);
+        Assert.Equal(["goal_minutes", "new_per_day", "voice_rate"], bad.Error.Fields!.Keys.Order().ToArray());
+        Assert.Equal(new LearnerSettings(), (await As(kit, token, Svc<ReadLearnerSettings>(kit), default(None))).Value);   // nothing was saved
+
+        var one = await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettings(30, 60, false, 0.5));
+        Assert.True(one.Ok);
+        var again = await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettings(5, 15, true, 1.5));
+        Assert.True(again.Ok);
+        Assert.Equal(new LearnerSettings(5, 15, true, 1.5), (await As(kit, token, Svc<ReadLearnerSettings>(kit), default(None))).Value);
+    }
+}
