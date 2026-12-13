@@ -1,6 +1,6 @@
 # State (hand-over, 2026-12-13 22:15)
 
-**Now:** branch `build/words-ready` = `build/words` + `build/fix-words` (words review items 1-12, merged) + the two known faults fixed. PR #2 into `dev` runs the first CI build on GitHub (the local queue was full: load near 70, kata is tier 3). Until that run is green, nothing of 12/13 December is compiled or tested. Pages not looked at yet.
+**Now:** `build/words-ready` builds and passes on GitHub CI (run 49164055422: dotnet build, dotnet test tests/Kata.Tests with database and page budgets, docker image; all green, 22:10). It is `build/words` + `build/fix-words` (words review items 1-12, all compiled; none taken out) + the known faults and three merge compile fixes (`using Base.Data`, `using Base.Accounts`, a lambda for `Normalize`). Not run: `base/tools/check.sh` (file rules, walkthrough at 375/1440), because the local queue was full; PR #2 into `dev` is open.
 
 **Next:** fix what CI reports on this branch; look at `/`, `/learn`, `/words`, `/lessons/*` at 375 and 1440 px; merge PR #2 into `dev`; delete the merged build branches; sync base (newest tag) and switch to base's parts (`docs/PLAN-SLICES.md`).
 
