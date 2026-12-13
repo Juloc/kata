@@ -9,7 +9,7 @@ One sentence per small decision, with its reason.
 - The primary answer of a word is its lemma in the normal form (NFKC, trimmed, lower case, single spaces) so typed answers meet it in one form.
 - The English topic names are Kata's own translation, kept in `StarterImport.EnglishTopicNames` by slug; the German names are the file's.
 - The start app's `sk_items` table is dropped by migration 004 (earlier migrations never change, DATA-02); the Items pages, services, texts, tools, files and the AI question page went with it, settings stayed.
-- The role `member` and `viewer` both hold only `words.read` for now; the permission for learning comes with the learning step.
+- The role `member` holds `words.read` and `learn.write` (a person learns); `viewer` holds only `words.read` (reads the word list, does not learn), so the two differ and the write services sit under `learn.write`.
 - The word list is ordered by the Indonesian word and pages by cursor (50 a page); the topic chips and the search ask the server, so all 570 words are searched, not only the page on the screen.
 - The speaker button is written hidden and shown by script only where `speechSynthesis` exists, so no row has a button that does nothing without script (PAGE-01); a press without an Indonesian voice shows a quiet hint instead of speaking with a wrong voice.
 - Topic chips are written by a small component because the language of the person is known only when writing; the topic names go to the page in both languages.
@@ -32,3 +32,5 @@ One sentence each, with the reason.
 - `cards.word` is `on delete restrict`, because deleting a word must never delete what people learned of it.
 - The three lessons are JSON files in `content/lessons/` (embedded like the starter words) with the German meaning written in the file and checked against the starter words by a test, and the page keeps its state in the posted step number, because a page must work without script and the files can then be checked without a database.
 - Lernen is one page with two posts (check, rate) and a redirect after the rating, and carries the shown card in hidden fields, because a reload must never rate twice and the services keep no session; the progress line is done today over done plus open.
+- The starter import is skipped when the pack's SHA-256 equals the one stored in `import_state`, and removes alternatives the pack dropped, because a start must not run 1700 statements or undo later edits, while the pack stays the owner of its own answers.
+- The word list sorts by Indonesian, German or topic with a keyset cursor of three parts (key value, Indonesian word, id), because one cursor per sort key keeps every page one bounded query; the topic chips count only the words that match the search.

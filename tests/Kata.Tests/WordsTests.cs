@@ -103,4 +103,63 @@ public class StarterImportTests
         Assert.Equal(0, await Count(db, "select count(*) from information_schema.tables where table_schema = current_schema() and table_name in ('sentences', 'examples')"));
         Assert.Equal(0, await Count(db, "select count(*) from words where note like '%Kata Starter%' or note <> ''"));
     }
+
+    [Fact]
+    public async Task A_second_start_with_the_same_pack_writes_nothing()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var db = kit.App.Services.GetRequiredService<NpgsqlDataSource>();
+        await using (var edit = db.CreateCommand("update words set german = 'edited by an admin' where id = (select id from words order by id limit 1)")) await edit.ExecuteNonQueryAsync();
+        await StarterImportAtStart.RunAsync(db);
+        Assert.Equal(1, await Count(db, "select count(*) from words where german = 'edited by an admin'"));
+        Assert.Equal(1, await Count(db, "select count(*) from import_state"));
+    }
+
+    [Fact]
+    public async Task An_alternative_the_pack_dropped_is_removed()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var db = kit.App.Services.GetRequiredService<NpgsqlDataSource>();
+        var (manifest, parts) = StarterPackTests.Files();
+        var pack = StarterPackReader.Read(manifest, parts);
+        var entry = pack.Entries.First();
+        var withAlt = pack with { Entries = [.. pack.Entries.Select(e => e == entry ? e with { Alternatives = ["zzz kata alt"] } : e)] };
+        await Run(db, withAlt);
+        Assert.Equal(1, await Count(db, "select count(*) from word_answers where normalized = 'zzz kata alt'"));
+        await Run(db, pack with { Entries = [.. pack.Entries.Select(e => e == entry ? e with { Alternatives = [] } : e)] });
+        Assert.Equal(0, await Count(db, "select count(*) from word_answers where normalized = 'zzz kata alt'"));
+        Assert.Equal(570, await Count(db, "select count(*) from word_answers where is_primary"));
+    }
+
+    private static async Task Run(NpgsqlDataSource db, StarterPack pack)
+    {
+        await using var tx = await Base.Data.SqlTx.BeginAsync(db, default);
+        await StarterImport.RunAsync(tx, pack, default);
+        await tx.CommitAsync(default);
+    }
+
+    private static async Task<Base.Core.Result<WordList>> AsPerson(AppKit kit, string token, WordsQuery q)
+    {
+        await using var scope = kit.App.Services.CreateAsyncScope();
+        var request = scope.ServiceProvider.GetRequiredService<Base.Service.RequestScope>();
+        await request.ResolveCallerAsync(token, CancellationToken.None);
+        return await request.Run(kit.App.Services.GetRequiredService<ReadWords>(), q, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task A_control_character_in_the_search_or_topic_is_refused_and_one_in_the_cursor_is_the_start()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (_, token) = await kit.AddPersonAsync("reader", "member");
+        Assert.False((await AsPerson(kit, token, new WordsQuery(Search: "a\0b"))).Ok);
+        Assert.False((await AsPerson(kit, token, new WordsQuery(Topic: "x\0"))).Ok);
+        Assert.True((await AsPerson(kit, token, new WordsQuery(Search: "air", Topic: "trinken"))).Ok);
+        var badCursor = Base.Core.Cursor.Encode("a\0b", Guid.NewGuid().ToString("N"));
+        var start = await AsPerson(kit, token, new WordsQuery(After: badCursor));
+        Assert.True(start.Ok);
+        Assert.Equal((await AsPerson(kit, token, new WordsQuery())).Value.Words.Items[0].Id, start.Value.Words.Items[0].Id);
+        // the page does not fail either
+        using var response = await kit.Client.SendAsync(kit.Get("/words?q=%00&topic=%00&after=" + badCursor, token));
+        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+    }
 }

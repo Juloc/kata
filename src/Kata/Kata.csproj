@@ -17,6 +17,13 @@
     <!-- the files beside a page or a part of the app (Pages/Items/ItemsPage.css, ItemsPage.js): found by the name of the class and linked exactly when that page is shown (design 5.2) -->
     <EmbeddedResource Include="Pages\**\*.css;Pages\**\*.js;Components\**\*.css;Components\**\*.js" LogicalName="assets/p/%(Filename)%(Extension)" />
   </ItemGroup>
+  <!-- the build fails when the starter words are not there (a glob that matches nothing embeds nothing and would only show at start) -->
+  <Target Name="StarterWordsMustExist" BeforeTargets="BeforeBuild">
+    <ItemGroup>
+      <StarterFile Include="..\..\content\starter\indonesian-core.json*" />
+    </ItemGroup>
+    <Error Condition="'@(StarterFile)' == ''" Text="content/starter/indonesian-core.json* is missing: the starter words must be embedded (copy content/starter into the build context)." />
+  </Target>
   <ItemGroup>
     <ProjectReference Include="..\..\base\src\Base.Ui\Base.Ui.csproj" />
     <!-- the accounts (people and sessions) and the settings tables of the base; step 3 and 6 make them services and pages -->

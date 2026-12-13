@@ -16,7 +16,14 @@ public sealed record WordDetail(WordRow Word, string PartOfSpeech, int Difficult
 /// <param name="Limit">How many words at most; kept between 1 and <see cref="Base.Core.PageRequest.MaxLimit"/>.</param>
 /// <param name="Search">Part of the Indonesian or the German word, or null.</param>
 /// <param name="Topic">The slug of a topic, or null for all.</param>
-public sealed record WordsQuery(string? After = null, int Limit = Base.Core.PageRequest.DefaultLimit, string? Search = null, string? Topic = null);
+/// <param name="Sort">The key the list is in order of: <c>indonesian</c> (the default), <c>german</c> or <c>topic</c>; the cursor holds that key's value.</param>
+/// <param name="Descending">The way of the sort.</param>
+/// <param name="English">Whether the topic is sorted by its English name (the language of the person), else the German one.</param>
+public sealed record WordsQuery(string? After = null, int Limit = Base.Core.PageRequest.DefaultLimit, string? Search = null, string? Topic = null, string? Sort = null, bool Descending = false, bool English = false)
+{
+    public const string ByIndonesian = "indonesian", ByGerman = "german", ByTopic = "topic";
+    public static readonly string[] SortKeys = [ByIndonesian, ByGerman, ByTopic];
+}
 
 /// <summary>One page of words and all topics with their counts (the chips; the sum of the counts is the number of words).</summary>
 public sealed record WordList(Base.Core.Page<WordRow> Words, IReadOnlyList<TopicRow> Topics);
