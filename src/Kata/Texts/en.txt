@@ -36,4 +36,3 @@ sources.attribution = Attribution
 sources.words = Words
 sources.back = Back to the words
 
-connect.scope.demo = Read the demo (the start app has nothing behind it; this only shows how an app words a right)

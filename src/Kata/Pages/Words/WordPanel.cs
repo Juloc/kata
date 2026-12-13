@@ -13,7 +13,7 @@ internal static class WordPanel
     {
         public void Write(ref Html h)
         {
-            h.Open(Tag.P); h.Class("word-german"u8); h.Text(d.Word.German); h.Close(Tag.P);
+            h.Open(Tag.P); h.Text(d.Word.German); h.Close(Tag.P);
             h.Open(Tag.Dl); h.Class("facts"u8);
             if (d.PartOfSpeech.Length > 0) { h.Open(Tag.Dt); h.T("words.pos"); h.Close(Tag.Dt); h.Open(Tag.Dd); h.Text(d.PartOfSpeech); h.Close(Tag.Dd); }
             if (d.Word.Topic is not null) { h.Open(Tag.Dt); h.T("words.col.topic"); h.Close(Tag.Dt); h.Open(Tag.Dd); h.Text(WordWords.TopicName(ref h, d.Word)); h.Close(Tag.Dd); }
@@ -22,7 +22,7 @@ internal static class WordPanel
             h.Close(Tag.Dl);
             if (d.Forms.Count > 0)
             {
-                h.Open(Tag.H3); h.Class("word-forms-title"u8); h.T("words.forms"); h.Close(Tag.H3);
+                h.Open(Tag.H3); h.T("words.forms"); h.Close(Tag.H3);
                 h.Open(Tag.Dl); h.Class("facts"u8);
                 foreach (var f in d.Forms)
                 {
@@ -34,7 +34,6 @@ internal static class WordPanel
                 }
                 h.Close(Tag.Dl);
             }
-            new SpeakHint().Write(ref h);
         }
     }
 

@@ -36,4 +36,3 @@ sources.attribution = Namensnennung
 sources.words = Wörter
 sources.back = Zurück zu den Wörtern
 
-connect.scope.demo = Die Demo lesen (die Start-App hat nichts dahinter; das zeigt nur, wie eine App ein Recht formuliert)

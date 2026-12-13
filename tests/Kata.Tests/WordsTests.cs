@@ -137,4 +137,29 @@ public class StarterImportTests
         await StarterImport.RunAsync(tx, pack, default);
         await tx.CommitAsync(default);
     }
+
+    private static async Task<Base.Core.Result<WordList>> AsPerson(AppKit kit, string token, WordsQuery q)
+    {
+        await using var scope = kit.App.Services.CreateAsyncScope();
+        var request = scope.ServiceProvider.GetRequiredService<Base.Service.RequestScope>();
+        await request.ResolveCallerAsync(token, CancellationToken.None);
+        return await request.Run(kit.App.Services.GetRequiredService<ReadWords>(), q, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task A_control_character_in_the_search_or_topic_is_refused_and_one_in_the_cursor_is_the_start()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (_, token) = await kit.AddPersonAsync("reader", "member");
+        Assert.False((await AsPerson(kit, token, new WordsQuery(Search: "a\0b"))).Ok);
+        Assert.False((await AsPerson(kit, token, new WordsQuery(Topic: "x\0"))).Ok);
+        Assert.True((await AsPerson(kit, token, new WordsQuery(Search: "air", Topic: "trinken"))).Ok);
+        var badCursor = Base.Core.Cursor.Encode("a\0b", Guid.NewGuid().ToString("N"));
+        var start = await AsPerson(kit, token, new WordsQuery(After: badCursor));
+        Assert.True(start.Ok);
+        Assert.Equal((await AsPerson(kit, token, new WordsQuery())).Value.Words.Items[0].Id, start.Value.Words.Items[0].Id);
+        // the page does not fail either
+        using var response = await kit.Client.SendAsync(kit.Get("/words?q=%00&topic=%00&after=" + badCursor, token));
+        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+    }
 }

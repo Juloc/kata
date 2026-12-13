@@ -34,6 +34,8 @@ public sealed class WordsPage(ReadWords readList, ReadWord readOne) : Page
     private WordDetail? _open;
 
     private string? _after;
+    private string _sort = WordsQuery.ByIndonesian;
+    private bool _descending;
 
     /// <summary>The columns; the link of a word keeps the search, the topic and the cursor of the list (the way without script).</summary>
     private Column<WordRow>[] Columns()
@@ -41,32 +43,40 @@ public sealed class WordsPage(ReadWords readList, ReadWord readOne) : Page
         var start = Address(_topic, _after, panel: true);
         return
     [
-        new("words.col.indonesian", static (ref Html h, WordRow r) => { h.Open(Tag.Strong); h.Text(r.Indonesian); h.Close(Tag.Strong); }) { Link = (ref Html h, WordRow r) => h.SetUrl(Attr.Href, start, r.Id) },
-        new("words.col.german", static (ref Html h, WordRow r) => h.Text(r.German)),
-        new("words.col.topic", static (ref Html h, WordRow r) => h.Text(WordWords.TopicName(ref h, r))) { From = ColumnFrom.M, PhoneHide = true },
+        new("words.col.indonesian", static (ref Html h, WordRow r) => { h.Open(Tag.Strong); h.Text(r.Indonesian); h.Close(Tag.Strong); }) { SortKey = WordsQuery.ByIndonesian, Link = (ref Html h, WordRow r) => h.SetUrl(Attr.Href, start, r.Id) },
+        new("words.col.german", static (ref Html h, WordRow r) => h.Text(r.German)) { SortKey = WordsQuery.ByGerman },
+        new("words.col.topic", static (ref Html h, WordRow r) => h.Text(WordWords.TopicName(ref h, r))) { From = ColumnFrom.M, PhoneHide = true, SortKey = WordsQuery.ByTopic },
     ];
     }
 
     public override async ValueTask Load(PageContext c)
     {
-        _query = (c.Query("q") ?? "").Trim();
-        if (_query.Length > 100) _query = _query[..100];
-        var topic = (c.Query("topic") ?? "").Trim();
-        _topic = topic.Length is > 0 and <= 40 ? topic : null;
+        _query = Clean(c.Query("q"), ReadWords.MaxSearch);
+        var topic = Clean(c.Query("topic"), ReadWords.MaxTopic + 1);
+        _topic = topic.Length is > 0 and <= ReadWords.MaxTopic ? topic : null;
+        (_sort, _descending) = TableSort.Parse(c.Query(TableSort.SortField), c.Query(TableSort.DirField), WordsQuery.SortKeys, WordsQuery.ByIndonesian, false);
         _after = string.IsNullOrEmpty(c.Query("after")) ? null : c.Query("after");
-        var result = await c.Run(readList, new WordsQuery(_after, PageRequest.DefaultLimit, _query.Length == 0 ? null : _query, _topic));
+        var result = await c.Run(readList, new WordsQuery(_after, PageRequest.DefaultLimit, _query.Length == 0 ? null : _query, _topic, _sort, _descending, c.Caller?.Language == "en"));
         if (!result.Ok) { c.Fail(result.Error!); return; }
         _list = result.Value;
         // the panel the address asks for: the same service and permission as the panel's own part; no id or an unknown one shows no panel and no error
         if (Ids.TryParse(c.Query(TablePanel<WordRow>.Query), out var openId) && await c.Run(readOne, openId) is { Ok: true } one) _open = one.Value;
     }
 
+    /// <summary>A value of the address without control characters (the service refuses them), trimmed and cut to <paramref name="max"/>.</summary>
+    private static string Clean(string? value, int max)
+    {
+        var s = new string([.. (value ?? "").Where(ch => !char.IsControl(ch))]).Trim();
+        return s.Length > max ? s[..max] : s;
+    }
+
     /// <summary>The address of this list with its search and topic kept (and a cursor, for the next page).</summary>
-    private string Address(string? topic, string? after, bool panel = false)
+    private string Address(string? topic, string? after, bool panel = false, bool sort = true)
     {
         var parts = new List<string>(3);
         if (_query.Length > 0) parts.Add("q=" + Uri.EscapeDataString(_query));
         if (topic is not null) parts.Add("topic=" + Uri.EscapeDataString(topic));
+        if (sort && (_sort != WordsQuery.ByIndonesian || _descending)) { parts.Add(TableSort.SortField + "=" + _sort); parts.Add(TableSort.DirField + "=" + (_descending ? "desc" : "asc")); }
         if (after is not null) parts.Add("after=" + Uri.EscapeDataString(after));
         if (panel) parts.Add(TablePanel<WordRow>.Query + "=");
         return parts.Count == 0 ? "/words" : "/words?" + string.Join('&', parts);
@@ -79,6 +89,7 @@ public sealed class WordsPage(ReadWords readList, ReadWord readOne) : Page
         IComponent empty = filtered ? new EmptyState(Ic.Search, "words.none.title", "words.none.text") : new EmptyState(Ic.Book, "words.empty.title", "words.empty.text");
         List<(string, string)> keep = [];
         if (_topic is not null) keep.Add(("topic", _topic));
+        if (_sort != WordsQuery.ByIndonesian || _descending) { keep.Add((TableSort.SortField, _sort)); keep.Add((TableSort.DirField, _descending ? "desc" : "asc")); }
         var bar = new El(Tag.Div,
             new Toolbar("words.search", "/words") { SearchValue = _query, SearchPlaceholderKey = "words.search", Keep = keep },
             new TopicChips(_list.Topics, _topic, slug => Address(slug, null))).Class("table-bar-head");
@@ -88,6 +99,7 @@ public sealed class WordsPage(ReadWords readList, ReadWord readOne) : Page
         {
             LabelKey = "words.title",
             Explorer = true,
+            Sort = new TableSort(_sort, _descending, Address(_topic, null, sort: false)),
             Key = "words",
             Head = bar,
             Foot = shown,
@@ -99,6 +111,6 @@ public sealed class WordsPage(ReadWords readList, ReadWord readOne) : Page
         });
         page.Add(new SpeakHint());
         if (_open is { } word) page.Add(WordPanel.Build(word, Address(_topic, _after)));
-        page.Add(new El(Tag.P, new LinkButton("/words/sources", "words.sources", ButtonKind.Quiet) { IconName = Ic.Info }).Class("words-sources"));
+        page.Add(new El(Tag.P, new LinkButton("/words/sources", "words.sources", ButtonKind.Quiet) { IconName = Ic.Info }));
     }
 }

@@ -21,3 +21,5 @@ One sentence each, with the reason.
 - The repository becomes public at the first release, after a privacy check of the whole history (C-06), because the starter words are CC BY 4.0 anyway and the image is built on GitHub (owner, 2026-12-13).
 - A card is identified by person and word (skill `write`), and a new word has no card row until its first review, because then "new" needs no extra writes and a card is never made for a word nobody answered.
 - RateCard takes the answer again and checks it a second time, because the server must never rate a wrong answer better than Again whatever the page sends.
+- The starter import is skipped when the pack's SHA-256 equals the one stored in `import_state`, and removes alternatives the pack dropped, because a start must not run 1700 statements or undo later edits, while the pack stays the owner of its own answers.
+- The word list sorts by Indonesian, German or topic with a keyset cursor of three parts (key value, Indonesian word, id), because one cursor per sort key keeps every page one bounded query; the topic chips count only the words that match the search.
