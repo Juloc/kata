@@ -9,8 +9,10 @@ internal sealed class TodayDate : IComponent
     public void Write(ref Html h)
     {
         var day = DateOnly.FromDateTime(DateTime.UtcNow);
+        // the base's day label says "today" for the same day; two days apart, in the same year, it is the weekday and the date without the year
+        var from = day.DayOfYear <= 180 ? day.AddDays(2) : day.AddDays(-2);
         h.Open(Tag.P); h.Class("muted"u8);
-        DayLabel.Write(ref h, day, day.AddDays(-2));      // two days apart, so the label is the weekday and the date, not "today"
+        DayLabel.Write(ref h, day, from);
         h.Close(Tag.P);
     }
 }
@@ -40,6 +42,7 @@ internal sealed class TodayFacts(TodayNumbers n) : IComponent
 [Page("/", "words.read")]
 public sealed class TodayPage(ReadToday read) : Page
 {
+    private bool _mayLearn;
     private TodayNumbers _n = new(0, 0, 0, 0, LearnerSettings.DefaultGoalMinutes, []);
 
     public override async ValueTask Load(PageContext c)
@@ -47,6 +50,7 @@ public sealed class TodayPage(ReadToday read) : Page
         var result = await c.Run(read, default);
         if (!result.Ok) { c.Fail(result.Error!); return; }
         _n = result.Value;
+        _mayLearn = c.Allows("learn.write");
     }
 
     public override void Define(PageBody page)
@@ -59,7 +63,8 @@ public sealed class TodayPage(ReadToday read) : Page
             : new Card(null,
                 new El(Tag.P, new Say("today.count", ("n", words.ToString(System.Globalization.CultureInfo.InvariantCulture)))).Class("today-count"),
                 new Muted(new Say("today.split", ("due", _n.Due.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("new", _n.New.ToString(System.Globalization.CultureInfo.InvariantCulture)))),
-                new El(Tag.P, new LinkButton("/learn", "today.start", ButtonKind.Primary) { IconName = Ic.Book })) { Wide = true });
+                // whoever may not learn (a reader) is led to the word list instead
+                new El(Tag.P, _mayLearn ? new LinkButton("/learn", "today.start", ButtonKind.Primary) { IconName = Ic.Book } : new LinkButton("/words", "today.words", ButtonKind.Primary) { IconName = Ic.List })) { Wide = true });
         // the goal: the minutes of today against the goal; the ring is "ok" once it is reached
         var goal = Math.Max(1, _n.GoalMinutes);
         page.Add(new Card("today.goal",

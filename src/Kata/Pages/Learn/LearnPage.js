@@ -18,6 +18,12 @@
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target;
+    // Enter on the result rates Good, unless the focus is on a link or a rating button (those act by themselves); after a click on the speaker it still rates Good
+    if (e.key === 'Enter' && result && !(t && t.closest && t.closest('a, button[name="rating"]'))) {
+      var g = result.querySelector('button[name="rating"][value="good"]');
+      if (g) { e.preventDefault(); g.click(); }
+      return;
+    }
     if (t && t.matches && t.matches('input[type="text"], input:not([type]), textarea')) return;
     if (question && /^[1-4]$/.test(e.key)) {
       var b = question.querySelectorAll('.learn-choice')[Number(e.key) - 1];

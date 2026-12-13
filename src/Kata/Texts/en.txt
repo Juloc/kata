@@ -42,6 +42,7 @@ connect.scope.demo = Read the demo (the start app has nothing behind it; this on
 today.greeting = Hello
 today.count = {n} words for today
 today.split = {due} reviews, {new} new
+today.words = To the words
 today.start = Learn
 today.none_title = All done for today
 today.none_text = Nothing is left. Come back tomorrow, or raise the new words per day in the settings.
