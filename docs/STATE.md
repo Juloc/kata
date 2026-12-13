@@ -23,3 +23,9 @@ Branch `build/words` (slices 1 to 3 of `PLAN.md`), merged with `build/learning`.
 - **Not checked yet:** the full check of this branch is waiting in devq (tier 3), and the pages have not been looked at.
 - **Slice 5 (branch `build/lessons`):** three lessons (`aussprache`, `zahlen`, `begruessung`) at `/lessons/{slug}`, one step per post, done state in `lesson_done` (migration 006) via `MarkLessonDone`; `ReadLessons` is ready for the tiles on Heute. Not looked at yet; the look needs the owner's yes. The hear step needs script for the speaker.
 - The date line under the greeting on Heute: waits for base's date part (DayLabel only writes "today" for today; asked base for a plain date writer).
+
+## Known before the first build (learning fix builder, 17:50)
+
+- `src/Kata/Logic/Words/StarterImport.cs` uses `AnswerCheck` without `using Kata.Logic.Learning;` (one-line compile fix).
+- `StarterImportTests.The_import_is_idempotent_570_words_and_no_duplicates` expects 0 and gets 2: the test compares with `lower(btrim(indonesian))`, while the stored form now drops the hyphen (sama-sama, anak laki-laki). Fix the test to use `AnswerCheck.Normalize`.
+- Everything else of the learning fixes was green in the builder's quick check (scratch copy with that one using line).
