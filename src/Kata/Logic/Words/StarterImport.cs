@@ -65,7 +65,7 @@ public static class StarterImport
                 if (n.Length > 0) await tx.ExecAsync("insert into word_answers (word, text, normalized, is_primary) values ($1, $2, $3, false) on conflict (word, normalized) do nothing", ct, wordId, alt.Trim(), n);
             }
             // an alternative the pack no longer has is removed (the words of the pack are the pack's: the primary answer stays)
-            var keep = (e.Alternatives ?? []).Select(AnswerCheck.Normalize).Where(n => n.Length > 0).ToArray();
+            var keep = (e.Alternatives ?? []).Select(a => AnswerCheck.Normalize(a)).Where(n => n.Length > 0).ToArray();
             await tx.ExecAsync("delete from word_answers where word = $1 and not is_primary and normalized <> all($2::text[])", ct, wordId, keep);
             foreach (var f in e.WordForms ?? [])
             {
