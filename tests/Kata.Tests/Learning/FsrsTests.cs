@@ -62,4 +62,37 @@ public sealed class FsrsTests
         var low = Fsrs.Review(new CardState(1, 1.2, Time, 0, 2, Time), Rating.Easy, Time);
         Assert.Equal(1d, low.Difficulty);
     }
+
+    [Fact]
+    public void ManyEasyRatingsAtZeroElapsedTimeStayInRange()
+    {
+        // 40 ratings in one moment used to multiply the stability until the due date was out of range
+        var state = CardState.New(Time);
+        for (var i = 0; i < 40; i++) state = Fsrs.Review(state, Rating.Easy, Time);
+        Assert.Equal(Fsrs.MaxDays, state.Stability);
+        Assert.Equal(Time.AddDays(Fsrs.MaxDays), state.Due);
+        Assert.Equal(40, state.Reps);
+    }
+
+    [Fact]
+    public void SevenWrongAnswersInOneEveningAreOneLapse()
+    {
+        var state = new CardState(Stability: 20, Difficulty: 5, Due: Time.AddDays(-1), Lapses: 0, Reps: 5, LastReviewed: Time.AddDays(-21));
+        for (var i = 0; i < 7; i++) state = Fsrs.Review(state, Rating.Again, Time.AddMinutes(i * 11));
+        Assert.Equal(1, state.Lapses);
+        Assert.Equal(12, state.Reps);
+        // after it was answered right and forgotten again, it is a second lapse
+        state = Fsrs.Review(state, Rating.Good, Time.AddDays(1));
+        state = Fsrs.Review(state, Rating.Again, Time.AddDays(10));
+        Assert.Equal(2, state.Lapses);
+    }
+
+    [Fact]
+    public void NextStabilityIsPinnedForAReviewedCard()
+    {
+        var state = new CardState(Stability: 2, Difficulty: 5, Due: Time, Lapses: 0, Reps: 2, LastReviewed: Time.AddDays(-2));
+        // retrievability 0.9^(2/2) = 0.9, forgetting 0.1, difficulty 5.0 - 0.15 = 4.85 (Good), factor 1 + 5.15 / 18
+        Assert.Equal(4.964389d, Fsrs.Review(state, Rating.Good, Time).Stability, 6);
+        Assert.Equal(2.31d, Fsrs.Review(state, Rating.Hard, Time).Stability, 6);
+    }
 }

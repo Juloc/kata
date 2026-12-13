@@ -30,7 +30,7 @@ public sealed class NextCard(Zones zones) : Service<None, NextCardResult>
         var limit = Math.Max(0, (settings.Items.Count == 1 ? settings.Items[0] : LearnerSettings.DefaultNewPerDay) - started.Items[0]);
         var all = cards.Items.Select(x => new SessionCard(x.Word.ToString(), ReviewWrite.StateOf(x, now), x.Lapses >= SessionOrder.LeechLapses))
             .Concat(fresh.Items.Select(id => new SessionCard(id.ToString(), CardState.New(now))));
-        var plan = SessionOrder.Plan(all, now, limit);
+        var plan = SessionOrder.Plan(all, now, dayStart, limit);
         var rnd = Random.Shared;
         foreach (var next in plan.Take(Tries))
         {

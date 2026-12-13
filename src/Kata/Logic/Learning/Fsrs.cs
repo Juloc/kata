@@ -24,6 +24,9 @@ public static class Fsrs
 {
     public const string Version = "kata-fsrs-1.0";
 
+    /// <summary>The longest stability and interval: 100 years. Without a bound, ratings at zero elapsed time multiply the stability until the date is out of range.</summary>
+    public const double MaxDays = 36500d;
+
     public static CardState Review(CardState state, Rating rating, DateTimeOffset reviewedAt, SchedulingOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -46,7 +49,8 @@ public static class Fsrs
             ? InitialStability(rating)
             : NextStability(currentStability, difficulty, retrievability, rating);
         var retentionScale = Math.Log(Math.Clamp(options.DesiredRetention, 0.75d, 0.98d)) / Math.Log(0.9d);
-        var intervalDays = Math.Max(0.01d, stability * retentionScale);
+        stability = Math.Min(MaxDays, stability);
+        var intervalDays = Math.Clamp(stability * retentionScale, 0.01d, MaxDays);
         var due = rating switch
         {
             Rating.Again => reviewedAt.AddMinutes(options.AgainMinutes),
@@ -58,10 +62,17 @@ public static class Fsrs
             Math.Round(stability, 6),
             Math.Round(difficulty, 6),
             due,
-            state.Lapses + (rating == Rating.Again && state.Reps > 0 ? 1 : 0),
+            state.Lapses + (rating == Rating.Again && state.Reps > 0 && !IsRelearning(state, options) ? 1 : 0),
             state.Reps + 1,
             reviewedAt);
     }
+
+    /// <summary>
+    /// True when the card is in its short relearning loop: its last review gave it the "Again" interval (due again within <see cref="SchedulingOptions.AgainMinutes"/>). Another wrong answer in that loop
+    /// is the same forgetting, not a new lapse, so seven wrong answers in one evening are one lapse.
+    /// </summary>
+    private static bool IsRelearning(CardState state, SchedulingOptions options) =>
+        state.LastReviewed is { } last && state.Due - last <= TimeSpan.FromMinutes(options.AgainMinutes);
 
     private static double InitialStability(Rating rating) => rating switch
     {
