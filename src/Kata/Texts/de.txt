@@ -92,3 +92,15 @@ learn.in_months_one = in 1 Monat
 learn.in_months = in {n} Monaten
 learn.in_years_one = in 1 Jahr
 learn.in_years = in {n} Jahren
+
+# Einstellungen zum Lernen (learner.)
+learner.title = Lernen
+learner.intro = Wie viel du am Tag lernst und ob die Wörter vorgelesen werden.
+learner.new_per_day = Neue Wörter pro Tag
+learner.new_per_day_hint = Von 1 bis 30.
+learner.goal = Tagesziel in Minuten
+learner.goal_hint = Von 1 bis 60.
+learner.voice = Stimme
+learner.voice_hint = Zeigt den Lautsprecher bei den Wörtern.
+learner.voice_rate = Sprechtempo
+learner.voice_rate_hint = Von 0,5 bis 1,5; 1 ist normal.

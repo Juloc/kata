@@ -92,3 +92,15 @@ learn.in_months_one = in 1 month
 learn.in_months = in {n} months
 learn.in_years_one = in 1 year
 learn.in_years = in {n} years
+
+# Learner settings (learner.)
+learner.title = Learning
+learner.intro = How much you learn each day and whether the words are read aloud.
+learner.new_per_day = New words per day
+learner.new_per_day_hint = From 1 to 30.
+learner.goal = Daily goal in minutes
+learner.goal_hint = From 1 to 60.
+learner.voice = Voice
+learner.voice_hint = Shows the speaker next to the words.
+learner.voice_rate = Speaking rate
+learner.voice_rate_hint = From 0.5 to 1.5; 1 is normal.
