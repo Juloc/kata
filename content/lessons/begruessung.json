@@ -27,11 +27,11 @@
    "words": [
     {
      "id": "selamat sore",
-     "de": "Guten Abend"
+     "de": "Guten Tag (am Nachmittag)"
     },
     {
      "id": "selamat malam",
-     "de": "Gute Nacht"
+     "de": "Guten Abend"
     }
    ]
   },
@@ -70,8 +70,8 @@
    "de": "Guten Morgen",
    "distractors": [
     "Guten Tag",
-    "Guten Abend",
-    "Gute Nacht"
+    "Guten Tag (am Nachmittag)",
+    "Guten Abend"
    ]
   },
   {
@@ -91,7 +91,7 @@
    "distractors": [
     "Danke",
     "Hallo",
-    "Gute Nacht"
+    "Entschuldigung"
    ]
   },
   {
@@ -117,7 +117,7 @@
   {
    "kind": "type",
    "id": "selamat malam",
-   "de": "Gute Nacht"
+   "de": "Guten Abend"
   }
  ]
 }
