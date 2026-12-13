@@ -3,20 +3,6 @@ using Kata.Learning;
 
 namespace Kata.Home;
 
-/// <summary>The date line under the greeting: weekday, day and month in the language of the person (the base's day words). A day is a UTC day, like the numbers of <see cref="ReadToday"/>.</summary>
-internal sealed class TodayDate : IComponent
-{
-    public void Write(ref Html h)
-    {
-        var day = DateOnly.FromDateTime(DateTime.UtcNow);
-        // the base's day label says "today" for the same day; two days apart, in the same year, it is the weekday and the date without the year
-        var from = day.DayOfYear <= 180 ? day.AddDays(2) : day.AddDays(-2);
-        h.Open(Tag.P); h.Class("muted"u8);
-        DayLabel.Write(ref h, day, from);
-        h.Close(Tag.P);
-    }
-}
-
 /// <summary>A list of facts (a name, a number) of the base's <c>facts</c> look.</summary>
 internal sealed class TodayFacts(TodayNumbers n) : IComponent
 {
@@ -56,7 +42,6 @@ public sealed class TodayPage(ReadToday read) : Page
     public override void Define(PageBody page)
     {
         page.Title("today.greeting").Layout("columns");
-        page.Add(new TodayDate());
         var words = _n.Due + _n.New;
         page.Add(words == 0
             ? new Card(null, new EmptyState(Ic.CheckCircle, "today.none_title", "today.none_text")) { Wide = true }

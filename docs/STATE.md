@@ -9,3 +9,4 @@ Branch `build/words` (slices 1 to 3 of `PLAN.md`), merged with `build/learning`.
 - **Next:** `docs/PLAN-SLICES.md` (4a data and services, 5 lessons, 4b pages, 6 offline).
 - **Base wishes** (sent to the base chief on 2026-12-13): Indonesian as a third language, offline data and speech are on base's list for 2.1; base has no timed trigger, so Kata builds the daily reminder worker itself (milestone 2).
 - **Not checked yet:** the full check of this branch is waiting in devq (tier 3), and the pages have not been looked at.
+- The date line under the greeting on Heute: waits for base's date part (DayLabel only writes "today" for today; asked base for a plain date writer).
