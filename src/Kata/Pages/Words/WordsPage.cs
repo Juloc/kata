@@ -33,12 +33,19 @@ public sealed class WordsPage(ReadWords readList, ReadWord readOne) : Page
     private string? _topic;
     private WordDetail? _open;
 
-    private static readonly Column<WordRow>[] Columns =
+    private string? _after;
+
+    /// <summary>The columns; the link of a word keeps the search, the topic and the cursor of the list (the way without script).</summary>
+    private Column<WordRow>[] Columns()
+    {
+        var start = Address(_topic, _after, panel: true);
+        return
     [
-        new("words.col.indonesian", static (ref Html h, WordRow r) => { h.Open(Tag.Strong); h.Text(r.Indonesian); h.Close(Tag.Strong); }) { Link = static (ref Html h, WordRow r) => h.SetUrl(Attr.Href, "/words?panel=", r.Id) },
+        new("words.col.indonesian", static (ref Html h, WordRow r) => { h.Open(Tag.Strong); h.Text(r.Indonesian); h.Close(Tag.Strong); }) { Link = (ref Html h, WordRow r) => h.SetUrl(Attr.Href, start, r.Id) },
         new("words.col.german", static (ref Html h, WordRow r) => h.Text(r.German)),
         new("words.col.topic", static (ref Html h, WordRow r) => h.Text(WordWords.TopicName(ref h, r))) { From = ColumnFrom.M, PhoneHide = true },
     ];
+    }
 
     public override async ValueTask Load(PageContext c)
     {
@@ -46,7 +53,8 @@ public sealed class WordsPage(ReadWords readList, ReadWord readOne) : Page
         if (_query.Length > 100) _query = _query[..100];
         var topic = (c.Query("topic") ?? "").Trim();
         _topic = topic.Length is > 0 and <= 40 ? topic : null;
-        var result = await c.Run(readList, new WordsQuery(c.Query("after"), PageRequest.DefaultLimit, _query.Length == 0 ? null : _query, _topic));
+        _after = string.IsNullOrEmpty(c.Query("after")) ? null : c.Query("after");
+        var result = await c.Run(readList, new WordsQuery(_after, PageRequest.DefaultLimit, _query.Length == 0 ? null : _query, _topic));
         if (!result.Ok) { c.Fail(result.Error!); return; }
         _list = result.Value;
         // the panel the address asks for: the same service and permission as the panel's own part; no id or an unknown one shows no panel and no error
@@ -54,12 +62,13 @@ public sealed class WordsPage(ReadWords readList, ReadWord readOne) : Page
     }
 
     /// <summary>The address of this list with its search and topic kept (and a cursor, for the next page).</summary>
-    private string Address(string? topic, string? after)
+    private string Address(string? topic, string? after, bool panel = false)
     {
         var parts = new List<string>(3);
         if (_query.Length > 0) parts.Add("q=" + Uri.EscapeDataString(_query));
         if (topic is not null) parts.Add("topic=" + Uri.EscapeDataString(topic));
-        if (after is not null) parts.Add("after=" + after);
+        if (after is not null) parts.Add("after=" + Uri.EscapeDataString(after));
+        if (panel) parts.Add(TablePanel<WordRow>.Query + "=");
         return parts.Count == 0 ? "/words" : "/words?" + string.Join('&', parts);
     }
 
@@ -75,7 +84,7 @@ public sealed class WordsPage(ReadWords readList, ReadWord readOne) : Page
             new TopicChips(_list.Topics, _topic, slug => Address(slug, null))).Class("table-bar-head");
         var shown = new El(Tag.Div, new Say("table.shown", ("n", _list.Words.Items.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))), new Pager(_list.Words.Next is { } next ? Address(_topic, next) : null)).Class("table-foot-row");
         var openId = _open?.Word.Id;
-        page.Add(new Table<WordRow>(_list.Words.Items, Columns, "words.empty.title")
+        page.Add(new Table<WordRow>(_list.Words.Items, Columns(), "words.empty.title")
         {
             LabelKey = "words.title",
             Explorer = true,
@@ -89,7 +98,7 @@ public sealed class WordsPage(ReadWords readList, ReadWord readOne) : Page
             Actions = static (ref Html h, WordRow r) => SpeakButton.Write(ref h, r.Indonesian),
         });
         page.Add(new SpeakHint());
-        if (_open is { } word) page.Add(WordPanel.Build(word, Address(_topic, null)));
+        if (_open is { } word) page.Add(WordPanel.Build(word, Address(_topic, _after)));
         page.Add(new El(Tag.P, new LinkButton("/words/sources", "words.sources", ButtonKind.Quiet) { IconName = Ic.Info }).Class("words-sources"));
     }
 }
