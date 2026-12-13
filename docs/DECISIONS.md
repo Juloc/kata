@@ -31,3 +31,4 @@ One sentence each, with the reason.
 - NextCard draws the choices with a seed from person, word and reps over a pool in stable order, because a reload that shows other choices tells which one is right.
 - `cards.word` is `on delete restrict`, because deleting a word must never delete what people learned of it.
 - The three lessons are JSON files in `content/lessons/` (embedded like the starter words) with the German meaning written in the file and checked against the starter words by a test, and the page keeps its state in the posted step number, because a page must work without script and the files can then be checked without a database.
+- Lernen is one page with two posts (check, rate) and a redirect after the rating, and carries the shown card in hidden fields, because a reload must never rate twice and the services keep no session; the progress line is done today over done plus open.

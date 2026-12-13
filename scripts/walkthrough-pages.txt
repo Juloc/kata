@@ -48,6 +48,8 @@
 /words?topic=trinken
 /words?panel={{select id from words order by indonesian, id limit 1}}
 /words/sources
+# Heute and Lernen (slice 4b): the start page has numbers now; the settings show the learner card
+/
 /learn
 /progress
 # the three lessons (slice 5): the first step of each; the walk through every step is the test LessonPageTests

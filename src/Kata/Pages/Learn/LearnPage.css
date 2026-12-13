@@ -1,0 +1,9 @@
+/* Lernen: sizes and layout only; colours come from the base (COLOR-01). */
+.learn-word { margin: 0; font-size: 2rem; font-weight: 600; line-height: 1.2; }
+.learn-meta { display: flex; gap: var(--s2); flex-wrap: wrap; }
+.learn-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--s2); }
+.learn-rate { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.learn-rate .btn { display: flex; flex-direction: column; align-items: center; height: auto; padding-block: var(--s2); padding-inline: var(--s2); white-space: normal; min-width: 0; }
+.learn-in { font-size: var(--text-s); opacity: 0.75; }
+.learn-choice { white-space: normal; min-width: 0; height: auto; padding-block: var(--s2); }
+.learn-answer { display: flex; align-items: center; gap: var(--s2); font-size: 1.25rem; font-weight: 600; }
