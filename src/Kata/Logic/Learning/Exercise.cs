@@ -16,7 +16,7 @@ public static class ExerciseMaker
     public static bool IsChoice(CardState s) => s.Reps < 2 || s.Stability < 3;
 
     /// <summary>
-    /// The exercise of the word. A choice has the right answer and three distractors, from the same topic first, then the same part of speech, then any, and never an answer that counts for the word.
+    /// The exercise of the word. A choice has the right answer and three distractors, from the same topic first, then the same part of speech, then any, and never an answer that counts for the word or a word with the same German.
     /// The result goes through <see cref="ExerciseSafety.Validate"/>; a choice that is not safe (or has too few distractors) becomes a typed exercise. Null when even the typed exercise
     /// is not safe (the answer stands in the prompt, as with a word that is the same in both languages): the caller leaves that card out.
     /// </summary>
@@ -32,6 +32,12 @@ public static class ExerciseMaker
         return ExerciseSafety.Validate(typed).IsSafe ? new Exercise(w.Id, typed) : null;
     }
 
+    /// <summary>
+    /// Whether the word can be asked at all: its typed exercise is safe. A word that is the same in both languages (hotel, bus) is not: the answer stands in the prompt.
+    /// Such a word never gets a place in a session, and a pool word of the same kind is no use as a distractor either.
+    /// </summary>
+    public static bool IsUsable(WordWithAnswers w) => ExerciseSafety.Validate(Build(w, ResponseMode.Typed, [])).IsSafe;
+
     private static ExerciseTask Build(WordWithAnswers w, ResponseMode mode, IReadOnlyList<ExerciseOption> options) =>
         new(ExerciseKind.WordTranslation, mode, "de", "id", w.German, w.Primary, w.Accepted, options);
 
@@ -39,7 +45,10 @@ public static class ExerciseMaker
     public static IReadOnlyList<string> Distractors(WordWithAnswers w, IReadOnlyList<WordWithAnswers> pool, Random rnd)
     {
         var accepted = w.Accepted.Append(w.Primary).Select(ExerciseSafety.Normalize).ToHashSet(StringComparer.Ordinal);
+        // a pool word with the same German as this word (morgen: pagi and besok) is a right answer too
+        var german = ExerciseSafety.Normalize(w.German);
         var usable = pool.Where(p => p.Id != w.Id && !string.IsNullOrWhiteSpace(p.Primary)
+            && ExerciseSafety.Normalize(p.German) != german
             && !accepted.Contains(ExerciseSafety.Normalize(p.Primary))
             && !p.Accepted.Any(a => accepted.Contains(ExerciseSafety.Normalize(a)))).ToList();
         var ordered = usable.Where(p => w.Topic is not null && p.Topic == w.Topic).OrderBy(_ => rnd.Next())

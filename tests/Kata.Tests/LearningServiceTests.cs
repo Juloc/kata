@@ -248,4 +248,45 @@ public class LearningServiceTests
         Assert.Equal([local], today.Value.Days);
         Assert.NotEqual(DateOnly.FromDateTime(DateTime.UtcNow), local);
     }
+
+    /// <summary>A published (or other) word of the test, easier than every starter word, with one answer.</summary>
+    private static async Task<Guid> AddWord(AppKit kit, string external, string indonesian, string german, string status = "published")
+    {
+        var id = Guid.CreateVersion7();
+        await Exec(kit, "insert into words (id, external_id, indonesian, german, part_of_speech, difficulty, source, status) values ($1, $2, $3, $4, 'noun', 1, 'kata-starter', $5)", id, external, indonesian, german, status);
+        await Exec(kit, "insert into word_answers (word, text, normalized, is_primary) values ($1, $2, $2, true)", id, indonesian);
+        return id;
+    }
+
+    [Fact]
+    public async Task A_word_that_cannot_be_asked_never_takes_a_new_word_slot()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (_, token) = await kit.AddPersonAsync("Learner Unsafe", "member");
+        var hotel = await AddWord(kit, "a-test-hotel", "hotel", "Hotel");     // the same in both languages: the answer stands in the prompt
+        Assert.True((await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettings(NewPerDay: 1))).Ok);
+
+        var today = await As(kit, token, Svc<ReadToday>(kit), default(None));
+        Assert.Equal(1, today.Value.New);                                   // counts the usable word, not hotel
+        var next = await As(kit, token, Svc<NextCard>(kit), default(None));
+        Assert.False(next.Value.Done);
+        Assert.NotEqual(hotel, next.Value.Card!.WordId);
+    }
+
+    [Fact]
+    public async Task A_retired_word_does_not_block_the_session_or_the_count()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (id, token) = await kit.AddPersonAsync("Learner Retired", "member");
+        var (word, answer) = await AWord(kit);
+        Assert.True((await As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), answer, Rating.Good))).Ok);
+        await Exec(kit, "update cards set due_at = now() - interval '1 day' where user_id = $1", id);
+        Assert.Equal(1, (await As(kit, token, Svc<ReadToday>(kit), default(None))).Value.Due);
+
+        await Exec(kit, "update words set status = 'retired' where id = $1", word);
+        Assert.Equal(0, (await As(kit, token, Svc<ReadToday>(kit), default(None))).Value.Due);
+        var next = await As(kit, token, Svc<NextCard>(kit), default(None));
+        Assert.False(next.Value.Done);
+        Assert.NotEqual(word, next.Value.Card!.WordId);
+    }
 }

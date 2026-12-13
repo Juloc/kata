@@ -23,20 +23,26 @@ public sealed class NextCard(Zones zones) : Service<None, NextCardResult>
         var batch = c.Sql.Batch();
         var settings = batch.Add("select new_per_day from learner_settings where user_id = $1", r => r.GetInt32(0), c.UserId);
         var started = batch.Add(TodaySql.NewToday, r => r.GetInt32(0), c.UserId, dayStart);
-        var cards = batch.Add("select id, word, difficulty, stability, due_at, reps, lapses, last_review_at from cards where user_id = $1 and skill = 'write' and (due_at <= $2 or lapses >= $3)", ReviewWrite.Map, c.UserId, now, SessionOrder.LeechLapses);
-        var fresh = batch.Add(TodaySql.UnseenWords, r => r.GetGuid(0), c.UserId, LearnerSettings.MaxNewPerDay);
+        // the cards that are due now or are problem words, with their (published) word in the same row
+        var cards = batch.Add("select c.id, c.word, c.difficulty, c.stability, c.due_at, c.reps, c.lapses, c.last_review_at, " + LearnSql.WordColumns
+            + " from cards c join words w on w.id = c.word where c.user_id = $1 and c.skill = 'write' and w.status = 'published' and (c.due_at <= $2 or c.lapses >= $3)",
+            r => (Card: ReviewWrite.Map(r), Word: LearnSql.Word(r, 8)), c.UserId, now, SessionOrder.LeechLapses);
+        var fresh = batch.Add(LearnSql.Unseen, r => LearnSql.Word(r), c.UserId, LearnSql.UnseenScan);
         await batch.RunAsync(c.Ct);
 
         var limit = Math.Max(0, (settings.Items.Count == 1 ? settings.Items[0] : LearnerSettings.DefaultNewPerDay) - started.Items[0]);
-        var all = cards.Items.Select(x => new SessionCard(x.Word.ToString(), ReviewWrite.StateOf(x, now), x.Lapses >= SessionOrder.LeechLapses))
-            .Concat(fresh.Items.Select(id => new SessionCard(id.ToString(), CardState.New(now))));
+        // a word that cannot be asked (its answer stands in its prompt) takes no place, new or due
+        var usableCards = cards.Items.Where(x => ExerciseMaker.IsUsable(x.Word)).ToList();
+        var newWords = LearnSql.Usable(fresh.Items);
+        var words = usableCards.ToDictionary(x => x.Word.Id, x => x.Word);
+        foreach (var w in newWords) words[w.Id] = w;
+        var all = usableCards.Select(x => new SessionCard(x.Card.Word.ToString(), ReviewWrite.StateOf(x.Card, now), x.Card.Lapses >= SessionOrder.LeechLapses))
+            .Concat(newWords.Select(w => new SessionCard(w.Id.ToString(), CardState.New(now))));
         var plan = SessionOrder.Plan(all, now, dayStart, limit);
         var rnd = Random.Shared;
         foreach (var next in plan.Take(Tries))
         {
-            var id = Guid.Parse(next.Id);
-            var word = (await c.Sql.QueryAsync(LearnSql.OneWord, LearnSql.Word, c.Ct, id)).FirstOrDefault();
-            if (word is null) continue;
+            var word = words[Guid.Parse(next.Id)];
             var pool = await c.Sql.QueryAsync(LearnSql.Pool, LearnSql.Word, c.Ct, word.Id, word.Topic, word.PartOfSpeech);
             if (ExerciseMaker.For(word, next.State, pool, rnd) is not { } exercise) continue;
             var task = exercise.Task;
