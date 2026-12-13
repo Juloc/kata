@@ -1,0 +1,124 @@
+{
+ "slug": "zahlen",
+ "titleKey": "lesson.zahlen.title",
+ "minutes": 4,
+ "steps": [
+  {
+   "kind": "see",
+   "noteKey": "lesson.zahlen.one",
+   "words": [
+    {
+     "id": "satu",
+     "de": "eins"
+    },
+    {
+     "id": "dua",
+     "de": "zwei"
+    },
+    {
+     "id": "tiga",
+     "de": "drei"
+    },
+    {
+     "id": "empat",
+     "de": "vier"
+    },
+    {
+     "id": "lima",
+     "de": "fünf"
+    }
+   ]
+  },
+  {
+   "kind": "see",
+   "noteKey": "lesson.zahlen.two",
+   "words": [
+    {
+     "id": "enam",
+     "de": "sechs"
+    },
+    {
+     "id": "tujuh",
+     "de": "sieben"
+    },
+    {
+     "id": "delapan",
+     "de": "acht"
+    },
+    {
+     "id": "sembilan",
+     "de": "neun"
+    },
+    {
+     "id": "sepuluh",
+     "de": "zehn"
+    }
+   ]
+  },
+  {
+   "kind": "hear",
+   "id": "tiga",
+   "de": "drei",
+   "distractors": [
+    "zwei",
+    "vier",
+    "fünf"
+   ]
+  },
+  {
+   "kind": "hear",
+   "id": "tujuh",
+   "de": "sieben",
+   "distractors": [
+    "sechs",
+    "acht",
+    "neun"
+   ]
+  },
+  {
+   "kind": "choose",
+   "id": "enam",
+   "de": "sechs",
+   "distractors": [
+    "fünf",
+    "sieben",
+    "acht"
+   ]
+  },
+  {
+   "kind": "choose",
+   "id": "sepuluh",
+   "de": "zehn",
+   "distractors": [
+    "neun",
+    "acht",
+    "zwei"
+   ]
+  },
+  {
+   "kind": "choose",
+   "id": "sembilan",
+   "de": "neun",
+   "distractors": [
+    "acht",
+    "zehn",
+    "sieben"
+   ]
+  },
+  {
+   "kind": "type",
+   "id": "lima",
+   "de": "fünf"
+  },
+  {
+   "kind": "type",
+   "id": "delapan",
+   "de": "acht"
+  },
+  {
+   "kind": "type",
+   "id": "empat",
+   "de": "vier"
+  }
+ ]
+}

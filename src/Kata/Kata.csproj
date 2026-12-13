@@ -10,6 +10,8 @@
     <EmbeddedResource Include="Texts\*.txt" LogicalName="texts/%(Filename)%(Extension)" WithCulture="false" />
     <!-- the starter words (the manifest and the parts of the pack) travel inside the app; the import reads them at start -->
     <EmbeddedResource Include="..\..\content\starter\indonesian-core.json*" LogicalName="content/starter/%(Filename)%(Extension)" />
+    <!-- the three short lessons (JSON) travel inside the app too -->
+    <EmbeddedResource Include="..\..\content\lessons\*.json" LogicalName="content/lessons/%(Filename)%(Extension)" />
     <!-- the app's own stylesheet: the base links it after its own files when it exists (COLOR-01: the app's colour is one variable in it) -->
     <EmbeddedResource Include="Assets\app.css" LogicalName="assets/app.css" />
     <!-- the files beside a page or a part of the app (Pages/Items/ItemsPage.css, ItemsPage.js): found by the name of the class and linked exactly when that page is shown (design 5.2) -->

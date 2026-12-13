@@ -30,3 +30,4 @@ One sentence each, with the reason.
 - RateCard and CheckAnswer refuse a card that is not due and a new word over the day's limit (`review.not_due`), and the write services need `learn.write`, because the plan and the limit mean nothing if any call can write.
 - NextCard draws the choices with a seed from person, word and reps over a pool in stable order, because a reload that shows other choices tells which one is right.
 - `cards.word` is `on delete restrict`, because deleting a word must never delete what people learned of it.
+- The three lessons are JSON files in `content/lessons/` (embedded like the starter words) with the German meaning written in the file and checked against the starter words by a test, and the page keeps its state in the posted step number, because a page must work without script and the files can then be checked without a database.

@@ -1,0 +1,4 @@
+/* Only the layout of a lesson step; every colour comes from the base (COLOR-01). */
+.lesson-word { display: flex; align-items: center; gap: .75rem; }
+.lesson-choices { display: grid; gap: .5rem; }
+.lesson-prompt { font-size: 1.5rem; }

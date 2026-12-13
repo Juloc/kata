@@ -37,3 +37,36 @@ sources.words = Wörter
 sources.back = Zurück zu den Wörtern
 
 connect.scope.demo = Die Demo lesen (die Start-App hat nichts dahinter; das zeigt nur, wie eine App ein Recht formuliert)
+
+# die drei kurzen Lektionen
+lesson.aussprache.title = Aussprache
+lesson.zahlen.title = Zahlen von 1 bis 10
+lesson.begruessung.title = Begrüßung
+lesson.step_of = Schritt {n} von {total}
+lesson.next = Weiter
+lesson.check = Prüfen
+lesson.answer = Deine Antwort
+lesson.option = {text}
+lesson.q.hear = Hör zu. Was bedeutet das Wort?
+lesson.q.choose = Was bedeutet dieses Wort?
+lesson.q.type = Wie heißt das auf Indonesisch?
+lesson.right = Richtig.
+lesson.wrong = Nicht ganz. Richtig ist: {answer}
+lesson.almost = Fast richtig. Richtig ist: {answer}
+lesson.done.title = Lektion geschafft
+lesson.done.text = Gut gemacht. Die Lektion ist als erledigt gemerkt.
+lesson.done.back = Zurück zu Heute
+err.lesson_unknown = Diese Lektion gibt es nicht.
+lesson.aussprache.c = c klingt wie "tsch" in "Tschüss".
+lesson.aussprache.j = j klingt wie "dsch" in "Dschungel".
+lesson.aussprache.ng = ng ist ein Laut wie in "Ding". Auch am Wortanfang oder vor einem Vokal.
+lesson.aussprache.ny = ny klingt wie "ñ" im Spanischen, ungefähr "nj".
+lesson.aussprache.sy = sy klingt wie "sch" in "Schule".
+lesson.aussprache.kh = kh klingt wie "ch" in "Bach".
+lesson.aussprache.e = e ist meist ein kurzer, schwacher Laut wie das e in "bitte" (teman). Manchmal klingt es offen wie in "Bett" (meja).
+lesson.zahlen.one = Die Zahlen von eins bis fünf.
+lesson.zahlen.two = Die Zahlen von sechs bis zehn.
+lesson.begruessung.day = Hallo und die Grüße für Morgen und Tag.
+lesson.begruessung.evening = Die Grüße für Nachmittag und Abend.
+lesson.begruessung.thanks = Danke und die Antwort darauf.
+lesson.begruessung.how = So fragst du, wie es geht, und so antwortest du: "baik" heißt "gut".
