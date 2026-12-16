@@ -5,9 +5,9 @@ namespace Base.Ui;
 
 /// <summary>
 /// An app as the desktop knows it (<paramref name="Symbol"/>: the name of a symbol of the kit's icon set that is the app's themed icon, KIT-04; none or an unknown name draws the first letter of the name): its id, name, the address of its icon (a path of THIS server, KIT-04), where it opens (a path of this server or the address of a connected app) and words that find it. <paramref name="Frame"/> is set by the
-/// desktop, never by an app: the host holds the origin of this address in its list of programs a window may show (<see cref="DeskFrames"/>, SEC-02), so the script may open it in a window of the desk; everything else is a link.
+/// desktop, never by an app (nor <paramref name="Dock"/>: the app's manifest says <c>base_dock</c>, the host reads it, decision 475): the host holds the origin of this address in its list of programs a window may show (<see cref="DeskFrames"/>, SEC-02), so the script may open it in a window of the desk; everything else is a link.
 /// </summary>
-public sealed record AppEntry(string Id, string Name, string IconHref, string Href, string Keywords = "", bool Frame = false, string? Symbol = null);
+public sealed record AppEntry(string Id, string Name, string IconHref, string Href, string Keywords = "", bool Frame = false, string? Symbol = null, bool Dock = false);
 
 /// <summary>What the host's web layer gives the desk: the apps of a list with the symbol they lack (decision 468). It never waits for the network.</summary>
 public interface IAppSymbols
@@ -60,9 +60,14 @@ public sealed class AppTile(AppEntry app) : IComponent
     /// <summary>The tile names its app (<c>data-app</c>) for the script of a grid that is arranged (<see cref="AppGrid.Manage"/>); written after the link's own attributes.</summary>
     public bool Arrange { get; init; }
 
+    /// <summary>The cell of the desktop wall this icon was given (<c>ic-c</c> and <c>ic-r</c> classes of the stylesheet, so it works without script); none: it flows.</summary>
+    public DeskIcon? Cell { get; init; }
+
     public void Write(ref Html h)
     {
-        h.Open(Tag.A); h.Class("tl"u8); h.Set(Attr.Href, app.Href);
+        h.Open(Tag.A); h.Class("tl"u8);
+        if (Cell is { } cell) { h.Class("ic-c" + cell.Col.ToString(System.Globalization.CultureInfo.InvariantCulture)); h.Class("ic-r" + cell.Row.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+        h.Set(Attr.Href, app.Href);
         if (!Base.Service.RequestChecks.IsLocalPath(app.Href)) h.NewTab();
         if (Arrange) h.Set(DataApp, app.Id);
         DeskDock.MarkFrame(ref h, app);
