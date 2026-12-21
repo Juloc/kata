@@ -8,7 +8,7 @@ namespace Base.Web.Catalogue;
 /// </summary>
 internal static partial class CatalogueExamples
 {
-    [Example("Messages", "Toast with Undo", "A toast in place, with one action at its end. The action is a link, or with HintAction.Post a button in a small form with the session's token: Undo is one tap. The Hint after a redirect is this toast, placed by the page: PageResult.Redirect(to, key, values, new HintAction(\"/list/undo\", \"list.undo\", Post: true)).", typeof(Toast), typeof(HintAction))]
+    [Example("Messages", "Toast with Undo", "A toast in place, with one action at its end. The action is a link, or with HintAction.Post a button in a small form with the session's token: Undo is one tap; a deleted row goes to the bin for 30 days (Bin, AddBinPurge) and the Undo restores it (decision 484). The toast waits while a pointer or a key is on it and goes after about 8 seconds. The Hint after a redirect is this toast, placed by the page: PageResult.Redirect(to, key, values, new HintAction(\"/list/undo\", \"list.undo\", Post: true)).", typeof(Toast), typeof(HintAction))]
     private static IComponent KitToastExample()
     {
         // show
@@ -18,7 +18,7 @@ internal static partial class CatalogueExamples
         // end
     }
 
-    [Example("Forms", "Date, month and time fields, and a choice of three", "The browser's own pickers in the look of a field: a date, a month and a time of day (ControlKind.Date, Month, Time), so a phone shows its wheel and a desktop its calendar; no script calendar. Below, a choice of three (any, yes, no) posted as an empty value, 1 or 0; TriState.Parse reads it.", typeof(FormControl), typeof(ControlKind), typeof(TriState))]
+    [Example("Forms", "Date, month and time fields, and a choice of three", "A date, a month and a time of day (ControlKind.Date, Month, Time). A date has the base's own date picker (with script: the day in the page's language with a calendar icon, a month calendar as a popover or a sheet on a phone, keys, the value stays ISO under the same name); a month and a time use the browser's own pickers. Below, a choice of three (any, yes, no) posted as an empty value, 1 or 0; TriState.Parse reads it.", typeof(FormControl), typeof(ControlKind), typeof(TriState))]
     private static IComponent KitPickersExample()
     {
         // show
@@ -89,7 +89,7 @@ internal static partial class CatalogueExamples
     private static IComponent KitFilesExample()
     {
         // show
-        MenuItem[] actions = [MenuItem.Link("catalog.kp2.down", "/base/catalog", "download"), MenuItem.Link("catalog.kp2.rename", "/base/catalog", Ic.Edit), MenuItem.Separator(), MenuItem.Post("catalog.kp2.delete", "/base/catalog", Ic.Trash, true)];
+        MenuItem[] actions = [MenuItem.Link("catalog.kp2.down", "/base/catalog", "download"), MenuItem.Link("catalog.kp2.rename", "/base/catalog", Ic.Edit), MenuItem.Separator(), MenuItem.Post("catalog.kp2.delete", Here, Ic.Trash, true)];
         return new El(Tag.Div,
             new Card("catalog.kp2.files", new RowList(
                 new FileRow("Photos", "12 items", true, actions),
