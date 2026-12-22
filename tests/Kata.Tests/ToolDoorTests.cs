@@ -113,9 +113,10 @@ public class ToolDoorTests
 
         string[] reads = ["list_lessons", "list_sources", "list_words", "next_card", "read_learner_settings", "read_today", "read_word"];
         string[] writes = ["check_answer", "mark_lesson_done", "rate_card", "save_learner_settings", "undo_review", "unmark_lesson"];
-        Assert.Equal(reads.Concat(writes).Order(StringComparer.Ordinal), tools.Keys.Order(StringComparer.Ordinal));
-        foreach (var (name, hints) in tools)
+        Assert.Empty(reads.Concat(writes).Except(tools.Keys));      // base's own tools (read_person_settings, ...) are listed beside them
+        foreach (var name in reads.Concat(writes))
         {
+            var hints = tools[name];
             Assert.True(hints.GetProperty("readOnlyHint").GetBoolean() == reads.Contains(name), name + " readOnlyHint");
             Assert.False(hints.GetProperty("destructiveHint").GetBoolean(), name + " destructiveHint");
         }
