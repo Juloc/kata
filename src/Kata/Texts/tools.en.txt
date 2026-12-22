@@ -20,7 +20,32 @@ list_sources = Lists where the words come from and their licences.
 
 next_card = Gives the next exercise of the person's session: the German word and the kind of answer; never the answer itself. Ask the person for the Indonesian word, then call check_answer with wordId, their answer and clientEventId. mode 1 is a new or weak word, mode 2 a stronger one; in both the person types or says the word. done is true when nothing is left today.
 
+check_answer = Checks the person's answer to the current exercise and records it; a wrong answer counts as "again". Says right or wrong and the correct word. A right answer is not written yet: ask how hard it was and call rate_card.
+check_answer.wordId = The wordId of the card next_card gave.
+check_answer.given = What the person answered, in their own words, unchanged.
+check_answer.clientEventId = The clientEventId of the same card.
+check_answer.ms = How long the person took, in milliseconds.
+
+rate_card = Rates a right answer as hard, good or easy; the next review is planned from it.
+rate_card.wordId = The wordId of the card.
+rate_card.clientEventId = The clientEventId of the card, the same as for check_answer.
+rate_card.given = The same answer as for check_answer. A wrong one counts as "again" whatever the rating.
+rate_card.rating = 1 hard, 2 good, 3 easy, as the person says.
+rate_card.ms = How long the person took, in milliseconds.
+
+mark_lesson_done = Marks a guided lesson as finished.
+mark_lesson_done.slug = The slug of the lesson, as list_lessons answers it.
+
+unmark_lesson = Takes back the mark of a finished lesson.
+unmark_lesson.id = The id that mark_lesson_done answered, or the doneId of the lesson in list_lessons.
+
+save_learner_settings = Sets new words per day, the daily goal and the voice. What is left out stays as it is.
+save_learner_settings.newPerDay = New words per day, 1 to 30.
+save_learner_settings.goalMinutes = The daily goal in minutes, 1 to 60.
+save_learner_settings.voice = Whether words are read aloud.
+save_learner_settings.voiceRate = The speaking rate, 0.5 to 1.5.
+
 undo_review = Takes back the last answer of a word; its plan is as it was before that answer. Only the newest answer of a word can be taken back.
-undo_review.id = The id of the answer (the review), as read_word lists it.
+undo_review.id = The id of the answer (the review), as check_answer or rate_card answered it or read_word lists it.
 
 read_learner_settings = Shows the person's settings: new words per day, daily goal, voice.

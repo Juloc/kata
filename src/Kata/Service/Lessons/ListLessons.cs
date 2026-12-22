@@ -12,7 +12,7 @@ public sealed class ListLessons : Service<None, IReadOnlyList<LessonRow>>
 
     protected override async ValueTask<Result<IReadOnlyList<LessonRow>>> Run(Call<None> c)
     {
-        var done = (await c.Sql.QueryAsync("select slug from lesson_done where user_id = $1", r => r.GetString(0), c.Ct, c.UserId)).ToHashSet();
-        return LessonLibrary.Lessons.Select(l => new LessonRow(l.Slug, l.TitleKey, l.Minutes, done.Contains(l.Slug))).ToArray();
+        var done = (await c.Sql.QueryAsync("select slug, id from lesson_done where user_id = $1", r => (Slug: r.GetString(0), Id: r.GetGuid(1)), c.Ct, c.UserId)).ToDictionary(x => x.Slug, x => x.Id);
+        return LessonLibrary.Lessons.Select(l => new LessonRow(l.Slug, l.TitleKey, l.Minutes, done.ContainsKey(l.Slug), done.GetValueOrDefault(l.Slug))).ToArray();
     }
 }

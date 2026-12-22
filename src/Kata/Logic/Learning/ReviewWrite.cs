@@ -45,13 +45,14 @@ public static class ReviewWrite
             returning id, word, difficulty, stability, due_at, reps, lapses, last_review_at
             """, Map, ct, Guid.CreateVersion7(), user, word, now))[0];
         now = Micro(now);       // the database keeps microseconds: the answer of a repeat must equal the first answer
+        var review = Guid.CreateVersion7();
         var written = await tx.ExecAsync("""
             insert into reviews (id, user_id, card, client_event_id, rating, given_answer, correct, ms, reviewed_at, scheduler,
                 prev_difficulty, prev_stability, prev_due_at, prev_reps, prev_lapses, prev_state, prev_last_review_at)
             select $1, $2, c.id, $4, $5, $6, $7, $8, $9, $10, c.difficulty, c.stability, c.due_at, c.reps, c.lapses, c.state, c.last_review_at
             from cards c where c.id = $3 and c.user_id = $2
             on conflict (user_id, client_event_id) do nothing
-            """, ct, Guid.CreateVersion7(), user, card.Id, eventId, (short)((int)rating + 1), given, correct, ms, now, Fsrs.Version);
+            """, ct, review, user, card.Id, eventId, (short)((int)rating + 1), given, correct, ms, now, Fsrs.Version);
         if (written == 0)       // another answer with this id was faster: it is the first, this is the repeat
             return await Stored(tx, user, word, eventId, ct) ?? throw new InvalidOperationException("The review that blocked this one is not there.");
 
@@ -61,7 +62,7 @@ public static class ReviewWrite
             update cards set difficulty = $3, stability = $4, due_at = $5, reps = $6, lapses = $7, state = $8, last_review_at = $9
             where id = $1 and user_id = $2
             """, ct, card.Id, user, next.Difficulty, next.Stability, next.Due, next.Reps, next.Lapses, next.Stability < 3 ? "learning" : "review", now);
-        return new ReviewOutcome(rating, correct, next.Due, false);
+        return new ReviewOutcome(rating, correct, next.Due, false) { Id = review };
     }
 
     /// <summary>The code of the error when a newer answer of the word exists, so this one cannot be taken back.</summary>

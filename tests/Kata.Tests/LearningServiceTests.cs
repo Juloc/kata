@@ -183,7 +183,7 @@ public class LearningServiceTests
     {
         await using var kit = await AppKit.StartAsync();
         var (_, token) = await kit.AddPersonAsync("Learner Limit", "admin");
-        Assert.True((await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettings(NewPerDay: 1))).Ok);
+        Assert.True((await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettingsChange(NewPerDay: 1))).Ok);
         var today = await As(kit, token, Svc<ReadToday>(kit), default(None));
         Assert.Equal(1, today.Value.New);
         Assert.Equal(0, today.Value.Due);
@@ -206,14 +206,14 @@ public class LearningServiceTests
         var defaults = await As(kit, token, Svc<ReadLearnerSettings>(kit), default(None));
         Assert.Equal(new LearnerSettings(10, 10, true, 1.0), defaults.Value);
 
-        var bad = await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettings(31, 0, true, 2.0));
+        var bad = await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettingsChange(31, 0, true, 2.0));
         Assert.Equal(ErrorKind.Invalid, bad.Error!.Kind);
         Assert.Equal(["goal_minutes", "new_per_day", "voice_rate"], bad.Error.Fields!.Keys.Order().ToArray());
         Assert.Equal(new LearnerSettings(), (await As(kit, token, Svc<ReadLearnerSettings>(kit), default(None))).Value);   // nothing was saved
 
-        var one = await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettings(30, 60, false, 0.5));
+        var one = await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettingsChange(30, 60, false, 0.5));
         Assert.True(one.Ok);
-        var again = await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettings(5, 15, true, 1.5));
+        var again = await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettingsChange(5, 15, true, 1.5));
         Assert.True(again.Ok);
         Assert.Equal(new LearnerSettings(5, 15, true, 1.5), (await As(kit, token, Svc<ReadLearnerSettings>(kit), default(None))).Value);
     }
@@ -266,7 +266,7 @@ public class LearningServiceTests
         await using var kit = await AppKit.StartAsync();
         var (_, token) = await kit.AddPersonAsync("Learner Unsafe", "admin");
         var hotel = await AddWord(kit, "a-test-hotel", "hotel", "Hotel");     // the same in both languages: the answer stands in the prompt
-        Assert.True((await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettings(NewPerDay: 1))).Ok);
+        Assert.True((await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettingsChange(NewPerDay: 1))).Ok);
 
         var today = await As(kit, token, Svc<ReadToday>(kit), default(None));
         Assert.Equal(1, today.Value.New);                                   // counts the usable word, not hotel
@@ -344,7 +344,7 @@ public class LearningServiceTests
     {
         await using var kit = await AppKit.StartAsync();
         var (id, token) = await kit.AddPersonAsync("Learner Gate", "admin");
-        Assert.True((await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettings(NewPerDay: 1))).Ok);
+        Assert.True((await As(kit, token, Svc<SaveLearnerSettings>(kit), new LearnerSettingsChange(NewPerDay: 1))).Ok);
         var (word, answer) = await AWord(kit);
         Assert.True((await As(kit, token, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), answer, Rating.Good))).Ok);
 

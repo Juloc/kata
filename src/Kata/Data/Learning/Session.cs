@@ -24,7 +24,12 @@ public sealed record CheckAnswerInput(Guid WordId, string Given, Guid ClientEven
 /// What a check says. For a wrong answer <see cref="RatedAgain"/> is true: the review is written (rating Again) and the card is due at <see cref="AgainDue"/>. For a right answer nothing is written yet; the
 /// person rates with Hard, Good or Easy and the three dues are what each would give.
 /// </summary>
-public sealed record CheckResult(bool Correct, string? TypoHint, string PrimaryAnswer, DateTimeOffset HardDue, DateTimeOffset GoodDue, DateTimeOffset EasyDue, bool RatedAgain, DateTimeOffset? AgainDue);
+public sealed record CheckResult(bool Correct, string? TypoHint, string PrimaryAnswer, DateTimeOffset HardDue, DateTimeOffset GoodDue, DateTimeOffset EasyDue, bool RatedAgain, DateTimeOffset? AgainDue)
+{
+    /// <summary>The review a wrong answer wrote (what <c>undo_review</c> takes); none for a right answer (the rating writes it) and for a repeat.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public Guid Id { get; init; }
+}
 
 /// <summary>The rating of a right answer. <paramref name="Given"/> is the answer again: the server checks it a second time, so a wrong answer can never be rated better than Again.</summary>
 public sealed record RateCardInput(Guid WordId, Guid ClientEventId, string Given, Rating Rating, int Ms = 0)

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Base.Core;
 
 namespace Kata.Learning;
@@ -18,11 +19,25 @@ public sealed record LearnerSettings(int NewPerDay = LearnerSettings.DefaultNewP
     }
 }
 
+/// <summary>What a save changes: a field that is left out stays as stored, so a caller that names only the voice never resets the rest.</summary>
+public sealed record LearnerSettingsChange(int? NewPerDay = null, int? GoalMinutes = null, bool? Voice = null, double? VoiceRate = null)
+{
+    public LearnerSettings On(LearnerSettings s) => new(NewPerDay ?? s.NewPerDay, GoalMinutes ?? s.GoalMinutes, Voice ?? s.Voice, VoiceRate ?? s.VoiceRate);
+
+    /// <summary>As <see cref="LearnerSettings.Check"/>, for the fields that are given.</summary>
+    public Error? Check() => On(new LearnerSettings()).Check();
+}
+
 /// <summary>A card of one person as stored: the memory state of one word.</summary>
 public sealed record CardRow(Guid Id, Guid Word, double Difficulty, double Stability, DateTimeOffset Due, int Reps, int Lapses, DateTimeOffset? LastReview);
 
 /// <summary>What one review did, as the caller needs it: the rating that counted, whether the answer was right, the next due time, and whether this was a repeat of an id that was already written.</summary>
-public sealed record ReviewOutcome(Kata.Logic.Learning.Rating Rating, bool Correct, DateTimeOffset Due, bool Repeated);
+public sealed record ReviewOutcome(Kata.Logic.Learning.Rating Rating, bool Correct, DateTimeOffset Due, bool Repeated)
+{
+    /// <summary>The review this call wrote (what <c>undo_review</c> takes); none for a repeat, which wrote nothing, so undoing that call can never take something back.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public Guid Id { get; init; }
+}
 
 /// <summary>A word with the Indonesian answers that count, as an exercise needs it.</summary>
 public sealed record WordWithAnswers(Guid Id, string Indonesian, string German, string? Topic, string PartOfSpeech, string Primary, IReadOnlyList<string> Accepted);

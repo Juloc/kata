@@ -46,6 +46,17 @@ public class ToolDoorTests
         return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
     }
 
+    /// <summary>
+    /// The person frees tools (what the page /settings/ai-tools does after its "Really?"), so a write runs without a further approval. The page does not offer the two undo tools (the base: an undo runs with the hub's approval, a yes for the chat,
+    /// or the button on "what my AI did"), so for those the test writes the row the gate reads, to run them through the door at all.
+    /// </summary>
+    private static async Task Free(AppKit kit, Guid person, params string[] tools)
+    {
+        await using var tx = await SqlTx.BeginAsync(Svc<NpgsqlDataSource>(kit), CancellationToken.None);
+        foreach (var tool in tools) await FreedToolStore.SetAsync(tx, person, tool, FreedMode.Free, DateTimeOffset.UtcNow, CancellationToken.None);
+        await tx.CommitAsync(CancellationToken.None);
+    }
+
     /// <summary>Calls a tool; returns whether it failed and the text of its answer.</summary>
     private static async Task<(bool IsError, string Text)> Tool(AppKit kit, string token, string name, object? arguments = null)
     {
@@ -101,7 +112,7 @@ public class ToolDoorTests
             .ToDictionary(t => t.GetProperty("name").GetString()!, t => t.GetProperty("annotations"));
 
         string[] reads = ["list_lessons", "list_sources", "list_words", "next_card", "read_learner_settings", "read_today", "read_word"];
-        string[] writes = ["undo_review"];
+        string[] writes = ["check_answer", "mark_lesson_done", "rate_card", "save_learner_settings", "undo_review", "unmark_lesson"];
         Assert.Equal(reads.Concat(writes).Order(StringComparer.Ordinal), tools.Keys.Order(StringComparer.Ordinal));
         foreach (var (name, hints) in tools)
         {
@@ -232,7 +243,7 @@ public class ToolDoorTests
         var (tokenA, tokenB) = (await TokenOf(kit, a), await TokenOf(kit, b));
         var (word, answer, german) = await AWord(kit);
         Assert.True((await As(kit, sessionA, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), answer, Rating.Easy))).Ok);
-        Assert.True((await As(kit, sessionA, Svc<SaveLearnerSettings>(kit), new LearnerSettings(NewPerDay: 3))).Ok);
+        Assert.True((await As(kit, sessionA, Svc<SaveLearnerSettings>(kit), new LearnerSettingsChange(NewPerDay: 3))).Ok);
         Assert.True((await As(kit, sessionA, Svc<MarkLessonDone>(kit), new MarkLesson("zahlen"))).Ok);
 
         static string StrengthIn(JsonElement list, Guid id) =>
@@ -262,5 +273,103 @@ public class ToolDoorTests
 
         // the key of a source survives the door (a member ending in "key" would be removed)
         Assert.Equal("kata-starter", (await Ask(kit, tokenB, "list_sources"))[0].GetProperty("source").GetString());
+    }
+
+    private static readonly string[] Writes = ["check_answer", "rate_card", "undo_review", "mark_lesson_done", "unmark_lesson", "save_learner_settings"];
+
+    [Fact]
+    public async Task An_ai_checks_rates_and_takes_back_and_the_plan_is_as_before()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (person, _) = await kit.AddPersonAsync("Tools Quiz", "member");
+        var token = await TokenOf(kit, person);
+        var next = (await Ask(kit, token, "next_card")).GetProperty("card");
+        var word = next.GetProperty("wordId").GetGuid();
+        var answer = (await Strings(kit, "select text from word_answers where word = $1 and is_primary", word))[0];
+        object Check(string given, Guid eventId) => new { wordId = word, given, clientEventId = eventId };
+        object Rate(string given, Guid eventId) => new { wordId = word, given, clientEventId = eventId, rating = 2 };
+
+        // nothing is written before the person has allowed it
+        var asked = await Tool(kit, token, "check_answer", Check("zzzzzz", Guid.CreateVersion7()));
+        Assert.True(asked.IsError);
+        Assert.Contains("approval_needed", asked.Text);
+        Assert.Empty(await Cards(kit, person));
+        await Free(kit, person, Writes);
+
+        // a right answer writes nothing and names no review; the rating writes it and names it
+        var eventId = next.GetProperty("clientEventId").GetGuid();
+        var right = await Ask(kit, token, "check_answer", Check(answer, eventId));
+        Assert.True(right.GetProperty("correct").GetBoolean());
+        Assert.False(right.TryGetProperty("id", out _));
+        Assert.Empty(await Cards(kit, person));
+        var rated = await Ask(kit, token, "rate_card", Rate(answer, eventId));
+        var id = rated.GetProperty("id").GetGuid();
+        Assert.Equal(await NewestReview(kit, person), id);
+        // the same call again wrote nothing, so it names nothing to take back
+        Assert.False((await Ask(kit, token, "rate_card", Rate(answer, eventId))).TryGetProperty("id", out _));
+        await Ask(kit, token, "undo_review", new { id });
+        Assert.Empty(await Cards(kit, person));
+
+        // on a card with a history: a wrong answer, taken back, leaves the row as it was
+        await Ask(kit, token, "rate_card", Rate(answer, Guid.CreateVersion7()));
+        await MakeDue(kit, person);
+        var before = await Cards(kit, person);
+        var wrong = await Ask(kit, token, "check_answer", Check("zzzzzz", Guid.CreateVersion7()));
+        Assert.False(wrong.GetProperty("correct").GetBoolean());
+        Assert.NotEqual(before, await Cards(kit, person));
+        await Ask(kit, token, "undo_review", new { id = wrong.GetProperty("id").GetGuid() });
+        Assert.Equal(before, await Cards(kit, person));
+    }
+
+    [Fact]
+    public async Task No_tool_reaches_what_another_person_learned()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (a, _) = await kit.AddPersonAsync("Write A", "member");
+        var (b, _) = await kit.AddPersonAsync("Write B", "member");
+        var (tokenA, tokenB) = (await TokenOf(kit, a), await TokenOf(kit, b));
+        await Free(kit, a, Writes);
+        await Free(kit, b, Writes);
+        var (word, answer, _) = await AWord(kit);
+        var rated = await Ask(kit, tokenA, "rate_card", new { wordId = word, given = answer, clientEventId = Guid.CreateVersion7(), rating = 2 });
+        var mark = await Ask(kit, tokenA, "mark_lesson_done", new { slug = "zahlen" });
+        var before = await Cards(kit, a);
+
+        var undo = await Tool(kit, tokenB, "undo_review", new { id = rated.GetProperty("id").GetGuid() });
+        Assert.True(undo.IsError);
+        Assert.Contains("not_found", undo.Text);
+        var unmark = await Tool(kit, tokenB, "unmark_lesson", new { id = mark.GetProperty("id").GetGuid() });
+        Assert.True(unmark.IsError);
+        Assert.Contains("not_found", unmark.Text);
+        await Ask(kit, tokenB, "save_learner_settings", new { newPerDay = 2 });
+
+        Assert.Equal(before, await Cards(kit, a));
+        Assert.Contains((await Ask(kit, tokenA, "list_lessons")).EnumerateArray(), l => l.GetProperty("done").GetBoolean());
+        Assert.Equal(10, (await Ask(kit, tokenA, "read_learner_settings")).GetProperty("newPerDay").GetInt32());
+    }
+
+    [Fact]
+    public async Task A_lesson_is_marked_and_unmarked_and_settings_keep_what_is_left_out()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (person, _) = await kit.AddPersonAsync("Tools Settings", "member");
+        var token = await TokenOf(kit, person);
+        await Free(kit, person, Writes);
+
+        var mark = await Ask(kit, token, "mark_lesson_done", new { slug = "zahlen" });
+        var id = mark.GetProperty("id").GetGuid();
+        // marking again changes nothing and names nothing to take back
+        Assert.False((await Ask(kit, token, "mark_lesson_done", new { slug = "zahlen" })).TryGetProperty("id", out _));
+        Assert.Contains((await Ask(kit, token, "list_lessons")).EnumerateArray(), l => l.TryGetProperty("doneId", out var done) && done.GetGuid() == id);
+        await Ask(kit, token, "unmark_lesson", new { id });
+        Assert.All((await Ask(kit, token, "list_lessons")).EnumerateArray(), l => Assert.False(l.GetProperty("done").GetBoolean()));
+
+        await Ask(kit, token, "save_learner_settings", new { newPerDay = 5, goalMinutes = 20, voiceRate = 1.5 });
+        await Ask(kit, token, "save_learner_settings", new { voice = false });
+        var stored = await Ask(kit, token, "read_learner_settings");
+        Assert.Equal((5, 20, false, 1.5), (stored.GetProperty("newPerDay").GetInt32(), stored.GetProperty("goalMinutes").GetInt32(), stored.GetProperty("voice").GetBoolean(), stored.GetProperty("voiceRate").GetDouble()));
+        var bad = await Tool(kit, token, "save_learner_settings", new { newPerDay = 31 });
+        Assert.True(bad.IsError);
+        Assert.Contains("new_per_day", bad.Text);
     }
 }
