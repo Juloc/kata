@@ -6,9 +6,9 @@ using Kata.Learning;
 namespace Kata.Progress;
 
 /// <summary>
-/// Fortschritt (/progress): wide, the three figures, the minutes of the last 28 days and the problem words beside the person's words by strength and what is due next; on a phone the same in one column in that order.
+/// Fortschritt (/progress): wide, the three figures, the minutes of the last 28 days and the problem words at the left, the person's words by strength and what is due next side by side at the right; narrower, the same in one column in that order.
 /// Every number comes from <see cref="ReadProgress"/>, the daily goal from <see cref="ReadLearnerSettings"/>; the page only arranges them. Base parts only (<see cref="NumberStrip"/>, <see cref="Chart"/>, <see cref="Table{TRow}"/>,
-/// <see cref="MainSide"/>), so it works without script. Without any answer it shows the empty state with the way to /learn.
+/// <see cref="PanelRow"/>), so it works without script. Without any answer it shows the empty state with the way to /learn.
 /// </summary>
 // 4 trips: the session, the progress in one batch, the words the wrong answers meant, and the goal
 [Page("/progress", "words.read")]
@@ -46,8 +46,11 @@ public sealed class ProgressPage(ReadProgress read, ReadLearnerSettings settings
         if (_mayLearn && _n.Problems.Count > 0)
             page.Add(new ActionBar(null, null, new LinkButton("/learn", "progress.practise", ButtonKind.Primary) { IconName = "play" }));
 
-        // the family block of the draft comes at the end of the side column, once base knows groups of people
-        page.Add(new MainSide([new With(Figures), new With(Minutes), new With(Problems)], [new With(Words), new With(Next)]));
+        // two halves from 1200 px (base's "columns"): the figures, minutes and problem words at the left, the words and what is due side by side at the right; narrower, one column in that order.
+        // The family block of the draft comes under the right half, once base knows groups of people
+        page.Layout("columns");
+        page.Add(new El(Tag.Div, new With(Figures), new With(Minutes), new With(Problems)).Class("stack"));
+        page.Add(new PanelRow((1, new With(Words)), (1, new With(Next))));
     }
 
     private static string Num(int n) => n.ToString(CultureInfo.InvariantCulture);
@@ -80,7 +83,7 @@ public sealed class ProgressPage(ReadProgress read, ReadLearnerSettings settings
             new(h.Plain("progress.goal_hit").Replace("{minutes}", Num(_goal), StringComparison.Ordinal), Tone: "ok"),
             ChartSeries.Keyed("progress.goal_under", tone: "neutral"),
         ];
-        return new Chart("minutes", series, points) { TitleKey = "progress.minutes", Kind = ChartKind.BarsStacked, Height = 160 };
+        return new Chart("minutes", series, points) { TitleKey = "progress.minutes", Kind = ChartKind.BarsStacked, Height = 240 };
     }
 
     private IComponent Problems(ref Html h)
@@ -138,7 +141,7 @@ public sealed class ProgressPage(ReadProgress read, ReadLearnerSettings settings
             var weekday = ((int)today.AddDays(i).DayOfWeek + 6) % 7 + 1;
             points[i] = new ChartPoint(h.Plain(i == 0 ? "progress.today" : "fmt.weekday." + Num(weekday)), [_n.DueByDay[i]]);
         }
-        return new Chart("next", [ChartSeries.Keyed("progress.due", colour: 0)], points) { TitleKey = "progress.next", Kind = ChartKind.Bars, Height = 140 };
+        return new Chart("next", [ChartSeries.Keyed("progress.due", colour: 0)], points) { TitleKey = "progress.next", Kind = ChartKind.Bars, Height = 240 };
     }
 
     private delegate IComponent Build(ref Html h);
