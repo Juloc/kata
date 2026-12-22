@@ -43,3 +43,7 @@ insert into reviews (id, user_id, card, client_event_id, rating, given_answer, c
 select ('00000000-0000-7000-8000-0000000002' || lpad((c.n * 10 + d.ago)::text, 2, '0'))::uuid, c.user_id, c.id, ('00000000-0000-7000-8000-0000000003' || lpad((c.n * 10 + d.ago)::text, 2, '0'))::uuid, 3, '', true, 120000, now() - make_interval(days => d.ago), 'fsrs'
 from (select id, user_id, row_number() over (order by id) as n from cards where id::text like '00000000-0000-7000-8000-0000000001%') as c,
      (values (0), (1), (3), (6), (9)) as d(ago);
+
+-- Two lessons finished (Heute shows tiles that are done and one that is new).
+insert into lesson_done (user_id, slug)
+select u.id, s.slug from (select id from users order by created_at limit 1) as u, (values ('aussprache'), ('zahlen')) as s(slug);
