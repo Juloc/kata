@@ -9,6 +9,7 @@ Kata teaches you Indonesian from German, a few minutes a day: for you and the pe
 - **Hear it.** A speaker button says the word with your device's Indonesian voice, and tells you quietly when the device has none.
 - **Known sources.** The words are licensed CC BY 4.0, and the page "Where the words come from" names the authors.
 - **Share the app safely.** You invite people by a link; everyone signs in with a password and an authenticator app.
+- **Today at a glance.** JulOS can show a small or wide widget with the words due today and your daily goal.
 - **Use it like an app.** Install it on the home screen of your phone; it follows your light or dark setting and speaks German and English.
 
 ## Install
