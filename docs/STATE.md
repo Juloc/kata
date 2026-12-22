@@ -2,7 +2,7 @@
 
 ## Learning card (2026-12-22, branch `feat/learn-card`)
 
-Base 2.0.1-dev.69. The scheduler is base's `Fsrs` (`Base.Core`); Kata's copy is gone. The golden masters (`tests/Kata.Tests/Learning/FsrsTests.cs`) keep their numbers.
+Base 2.0.1-dev.69. The scheduler is base's `Fsrs` (`Base.Core`); Kata's copy is gone. The golden masters (`tests/Kata.Tests/Learning/FsrsTests.cs`) keep their numbers. `/learn` uses base's `LearnCard`, `RateButtons` and `IntervalText`; the page takes base's centred column by `Layout("learn stack")` (base has no page layout of its own for this). Tests: `tests/Kata.Tests/LearnPagesTests.cs`. Built and tested by GitHub only, not on the owner's machine.
 
 ## Tool door (2026-12-22, branch `feat/ai-tools`, on top of `fix/kata-speak-base`)
 
