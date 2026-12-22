@@ -6,9 +6,9 @@ using Kata.Learning;
 namespace Kata.Progress;
 
 /// <summary>
-/// Fortschritt (/progress): wide, the three figures, the minutes of the last 28 days and the problem words at the left, the person's words by strength and what is due next side by side at the right; narrower, the same in one column in that order.
+/// Fortschritt (/progress): the three figures, the minutes of the last 28 days and the problem words, the person's words by strength and what is due next; on a very wide screen the last two are columns beside the rest, on a phone all is one column in that order.
 /// Every number comes from <see cref="ReadProgress"/>, the daily goal from <see cref="ReadLearnerSettings"/>; the page only arranges them. Base parts only (<see cref="NumberStrip"/>, <see cref="Chart"/>, <see cref="Table{TRow}"/>,
-/// <see cref="PanelRow"/>), so it works without script. Without any answer it shows the empty state with the way to /learn.
+/// <see cref="MainSide"/>), so it works without script. Without any answer it shows the empty state with the way to /learn.
 /// </summary>
 // 4 trips: the session, the progress in one batch, the words the wrong answers meant, and the goal
 [Page("/progress", "words.read")]
@@ -46,11 +46,9 @@ public sealed class ProgressPage(ReadProgress read, ReadLearnerSettings settings
         if (_mayLearn && _n.Problems.Count > 0)
             page.Add(new ActionBar(null, null, new LinkButton("/learn", "progress.practise", ButtonKind.Primary) { IconName = "play" }));
 
-        // two halves from 1200 px (base's "columns"): the figures, minutes and problem words at the left, the words and what is due side by side at the right; narrower, one column in that order.
-        // The family block of the draft comes under the right half, once base knows groups of people
-        page.Layout("columns");
-        page.Add(new El(Tag.Div, new With(Figures), new With(Minutes), new With(Problems)).Class("stack"));
-        page.Add(new PanelRow((1, new With(Words)), (1, new With(Next))));
+        // base's MainSide twice, one inside the other, each by the width it has: on a very wide screen the words and what is due are two columns beside the minutes and problem words; on a smaller PC only what is
+        // due stays beside them and the words follow the table; narrower, one column. The family block of the draft comes under what is due, once base knows groups of people
+        page.Add(new MainSide([new MainSide([new With(Figures), new With(Minutes), new With(Problems)], [new With(Words)])], [new With(Next)]));
     }
 
     private static string Num(int n) => n.ToString(CultureInfo.InvariantCulture);
@@ -83,7 +81,7 @@ public sealed class ProgressPage(ReadProgress read, ReadLearnerSettings settings
             new(h.Plain("progress.goal_hit").Replace("{minutes}", Num(_goal), StringComparison.Ordinal), Tone: "ok"),
             ChartSeries.Keyed("progress.goal_under", tone: "neutral"),
         ];
-        return new Chart("minutes", series, points) { TitleKey = "progress.minutes", Kind = ChartKind.BarsStacked, Height = 240 };
+        return new Chart("minutes", series, points) { TitleKey = "progress.minutes", Kind = ChartKind.BarsStacked, Height = 280 };
     }
 
     private IComponent Problems(ref Html h)
@@ -127,7 +125,7 @@ public sealed class ProgressPage(ReadProgress read, ReadLearnerSettings settings
             Mark(h, "progress.strong", s.Strong, "ok"), Mark(h, "progress.learning", s.Learning, ""),
             Mark(h, "progress.problem", s.Problem, "danger"), Mark(h, "progress.new", s.New, "neutral"),
         ];
-        return new Chart("words", series, [new ChartPoint(Num(s.Total), [s.Strong, s.Learning, s.Problem, s.New])]) { TitleKey = "progress.words", Kind = ChartKind.BarsHorizontalStacked, Height = 100 };
+        return new Chart("words", series, [new ChartPoint("Σ " + Num(s.Total), [s.Strong, s.Learning, s.Problem, s.New])]) { TitleKey = "progress.words", Kind = ChartKind.BarsHorizontalStacked, Height = 100 };
     }
 
     private static ChartSeries Mark(in Html h, string key, int count, string tone) => new(h.Plain(key) + " " + Num(count), Tone: tone);
