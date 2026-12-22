@@ -131,3 +131,9 @@ learner.goal = Tagesziel in Minuten
 learner.goal_hint = Von 1 bis 60.
 learner.voice = Stimme
 learner.voice_hint = Zeigt den Lautsprecher bei den Wörtern.
+
+# the tools of the AI (aitool.)
+err.review.not_newest = Nur die neueste Antwort zu einem Wort lässt sich zurücknehmen.
+err.review.no_undo = Diese Antwort ist zu alt, um zurückgenommen zu werden.
+aitool.undo_review.title = Antwort zurücknehmen
+aitool.undo_review.text = Nimmt deine letzte Antwort zu einem Wort zurück. Der Lernstand des Wortes ist danach wie vorher.

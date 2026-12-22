@@ -20,4 +20,7 @@ list_sources = Lists where the words come from and their licences.
 
 next_card = Gives the next exercise of the person's session: the German word and the kind of answer; never the answer itself. Ask the person for the Indonesian word, then call check_answer with wordId, their answer and clientEventId. mode 1 is a new or weak word, mode 2 a stronger one; in both the person types or says the word. done is true when nothing is left today.
 
+undo_review = Takes back the last answer of a word; its plan is as it was before that answer. Only the newest answer of a word can be taken back.
+undo_review.id = The id of the answer (the review), as read_word lists it.
+
 read_learner_settings = Shows the person's settings: new words per day, daily goal, voice.

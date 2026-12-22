@@ -131,3 +131,9 @@ learner.goal = Daily goal in minutes
 learner.goal_hint = From 1 to 60.
 learner.voice = Voice
 learner.voice_hint = Shows the speaker next to the words.
+
+# the tools of the AI (aitool.)
+err.review.not_newest = Only the newest answer to a word can be taken back.
+err.review.no_undo = This answer is too old to be taken back.
+aitool.undo_review.title = Take back an answer
+aitool.undo_review.text = Takes back your last answer to a word. The word is then planned as before.

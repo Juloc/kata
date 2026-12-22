@@ -101,7 +101,8 @@ public class ToolDoorTests
             .ToDictionary(t => t.GetProperty("name").GetString()!, t => t.GetProperty("annotations"));
 
         string[] reads = ["list_lessons", "list_sources", "list_words", "next_card", "read_learner_settings", "read_today", "read_word"];
-        Assert.Equal(reads.Order(StringComparer.Ordinal), tools.Keys.Order(StringComparer.Ordinal));
+        string[] writes = ["undo_review"];
+        Assert.Equal(reads.Concat(writes).Order(StringComparer.Ordinal), tools.Keys.Order(StringComparer.Ordinal));
         foreach (var (name, hints) in tools)
         {
             Assert.True(hints.GetProperty("readOnlyHint").GetBoolean() == reads.Contains(name), name + " readOnlyHint");
@@ -141,6 +142,85 @@ public class ToolDoorTests
         // a strong card that is typed
         await Exec(kit, "update cards set reps = 6, stability = 30, due_at = now() - interval '2 days' where user_id = $1 and word = $2", person, first);
         Assert.Equal((int)ResponseMode.Typed, (await Checked()).GetProperty("mode").GetInt32());
+    }
+
+    /// <summary>The plan of the person's words as stored, one line per card (every column a review changes).</summary>
+    private static Task<List<string>> Cards(AppKit kit, Guid person) =>
+        Strings(kit, "select row_to_json(x)::text from (select id, word, difficulty, stability, due_at, reps, lapses, state, last_review_at from cards where user_id = $1 order by word) x", person);
+
+    private static async Task<Guid> NewestReview(AppKit kit, Guid person) =>
+        Guid.Parse((await Strings(kit, "select id from reviews where user_id = $1 order by reviewed_at desc, id desc limit 1", person))[0]);
+
+    private static Task MakeDue(AppKit kit, Guid person) => Exec(kit, "update cards set due_at = now() - interval '1 minute' where user_id = $1", person);
+
+    [Fact]
+    public async Task Undo_puts_the_plan_back_exactly_also_after_the_first_answer()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (person, session) = await kit.AddPersonAsync("Undo Exact", "admin");
+        var (word, answer, _) = await AWord(kit);
+        async Task<TodayNumbers> Today() => (await As(kit, session, Svc<ReadToday>(kit), default(None))).Value;
+        async Task Undo() => Assert.True((await As(kit, session, Svc<UndoReview>(kit), await NewestReview(kit, person))).Ok);
+        static void Same(TodayNumbers a, TodayNumbers b)
+        {
+            Assert.Equal((a.Due, a.New, a.DoneToday, a.MinutesToday), (b.Due, b.New, b.DoneToday, b.MinutesToday));
+            Assert.Equal(a.Days, b.Days);
+        }
+
+        // the first answer of a word, right and wrong: the word is new again, the new words of today and the answers are as before
+        foreach (var given in new[] { answer, "zzzzzz" })
+        {
+            var start = await Today();
+            Assert.True((await As(kit, session, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), given, Rating.Good, 120_000))).Ok);
+            await Undo();
+            Assert.Empty(await Cards(kit, person));
+            Assert.Empty(await Strings(kit, "select id from reviews where user_id = $1", person));
+            Same(start, await Today());
+        }
+
+        // later answers: the card is the same row as before, for a rating and for a wrong check
+        Assert.True((await As(kit, session, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), answer, Rating.Good))).Ok);
+        for (var i = 0; i < 2; i++)
+        {
+            await MakeDue(kit, person);
+            var (cards, today) = (await Cards(kit, person), await Today());
+            if (i == 0) Assert.True((await As(kit, session, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), answer, Rating.Easy))).Ok);
+            else Assert.True((await As(kit, session, Svc<CheckAnswer>(kit), new CheckAnswerInput(word, "zzzzzz", Guid.CreateVersion7()))).Ok);
+            Assert.NotEqual(cards, await Cards(kit, person));
+            await Undo();
+            Assert.Equal(cards, await Cards(kit, person));
+            Same(today, await Today());
+        }
+    }
+
+    [Fact]
+    public async Task Only_the_newest_answer_of_a_word_can_be_taken_back_and_only_by_its_person()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (a, sessionA) = await kit.AddPersonAsync("Undo A", "admin");
+        var (_, sessionB) = await kit.AddPersonAsync("Undo B", "admin");
+        var (word, answer, _) = await AWord(kit);
+        var undo = Svc<UndoReview>(kit);
+        Assert.True((await As(kit, sessionA, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), answer, Rating.Good))).Ok);
+        var older = await NewestReview(kit, a);
+        var before = await Cards(kit, a);
+        await MakeDue(kit, a);
+        Assert.True((await As(kit, sessionA, Svc<RateCard>(kit), new RateCardInput(word, Guid.CreateVersion7(), answer, Rating.Hard))).Ok);
+        var newest = await NewestReview(kit, a);
+        var after = await Cards(kit, a);
+
+        Assert.Equal(ReviewWrite.NotNewest, (await As(kit, sessionA, undo, older)).Error!.Code);
+        Assert.Equal(ErrorKind.NotFound, (await As(kit, sessionB, undo, newest)).Error!.Kind);
+        Assert.Equal(ErrorKind.NotFound, (await As(kit, sessionA, undo, Guid.NewGuid())).Error!.Kind);
+        Assert.Equal(after, await Cards(kit, a));
+        Assert.Equal(2, (await Strings(kit, "select id from reviews where user_id = $1", a)).Count);
+
+        // the newest, then the one before it
+        Assert.True((await As(kit, sessionA, undo, newest)).Ok);
+        Assert.Equal(before.Count, (await Cards(kit, a)).Count);
+        Assert.Equal(ErrorKind.NotFound, (await As(kit, sessionA, undo, newest)).Error!.Kind);       // a second press changes nothing
+        Assert.True((await As(kit, sessionA, undo, older)).Ok);
+        Assert.Empty(await Cards(kit, a));
     }
 
     [Fact]
