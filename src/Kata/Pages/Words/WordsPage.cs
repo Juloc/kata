@@ -20,9 +20,9 @@ internal sealed class TopicChips(IReadOnlyList<TopicRow> topics, string? current
 }
 
 /// <summary>
-/// The word list, as an explorer table (decision 421) in the form of the owner's picture: a search in the Indonesian or the German word (the server asks, so all 570 words are searched, not the page on
-/// the screen), the chips of the topics, the words by cursor in the order of the Indonesian word, each with the speaker; wide it is a table (Indonesisch, Deutsch, Thema) and a click on a row opens the word's
-/// panel beside it (<c>?panel=&lt;id&gt;</c> writes it on the page itself, which is what works without script). A place for the strength mark is kept; it comes with the learning data.
+/// The word list, as an explorer table (decision 421) in the form of the owner's draft: a search in the Indonesian or the German word (the server asks, so all 570 words are searched, not the page on
+/// the screen), the chips of the topics (one row that is swiped on a phone), the words by cursor in the order of the Indonesian word, each with the person's strength mark, the speaker and a chevron. A click on a row
+/// folds its details open under it (decision 882), on a wide screen and on a phone; <c>?panel=&lt;id&gt;</c> writes them on the page itself, which is what the chevron does without script.
 /// The sources (the licence the words ask to be named under) are one link below the list.
 /// </summary>
 [Page("/words", "words.read")]
@@ -37,16 +37,26 @@ public sealed class WordsPage(ListWords readList, ReadWord readOne) : Page
     private string _sort = WordsQuery.ByIndonesian;
     private bool _descending;
 
-    /// <summary>The columns; the link of a word keeps the search, the topic and the cursor of the list (the way without script).</summary>
-    private Column<WordRow>[] Columns()
-    {
-        var start = Address(_topic, _after, panel: true);
-        return
+    private static readonly Column<WordRow>[] Columns =
     [
-        new("words.col.indonesian", static (ref Html h, WordRow r) => { h.Open(Tag.Strong); h.Text(r.Indonesian); h.Close(Tag.Strong); }) { SortKey = WordsQuery.ByIndonesian, Link = (ref Html h, WordRow r) => h.SetUrl(Attr.Href, start, r.Id) },
+        new("words.col.indonesian", static (ref Html h, WordRow r) => { h.Open(Tag.Strong); h.Text(r.Indonesian); h.Close(Tag.Strong); }) { SortKey = WordsQuery.ByIndonesian },
         new("words.col.german", static (ref Html h, WordRow r) => h.Text(r.German)) { SortKey = WordsQuery.ByGerman },
         new("words.col.topic", static (ref Html h, WordRow r) => h.Text(WordWords.TopicName(ref h, r))) { From = ColumnFrom.M, PhoneHide = true, SortKey = WordsQuery.ByTopic },
+        // on a phone the mark stands after the German word in the second line
+        new("words.col.state", static (ref Html h, WordRow r) => Strength(ref h, r.Strength)) { State = true },
     ];
+
+    /// <summary>The strength of the word for this person (<c>new</c>, <c>learning</c>, <c>strong</c>, <c>problem</c>): a badge with its icon, never a colour alone.</summary>
+    private static void Strength(ref Html h, string strength)
+    {
+        var (key, kind, icon) = strength switch
+        {
+            "strong" => ("words.state.strong", "ok", Ic.Check),
+            "learning" => ("words.state.learning", "info", Ic.Refresh),
+            "problem" => ("words.state.problem", "danger", Ic.Alert),
+            _ => ("words.state.new", "accent", Ic.Plus),
+        };
+        Badge.Write(ref h, key, kind, icon, true);
     }
 
     public override async ValueTask Load(PageContext c)
@@ -59,8 +69,9 @@ public sealed class WordsPage(ListWords readList, ReadWord readOne) : Page
         var result = await c.Run(readList, new WordsQuery(_after, PageRequest.DefaultLimit, _query.Length == 0 ? null : _query, _topic, _sort, _descending, c.Caller?.Language == "en"));
         if (!result.Ok) { c.Fail(result.Error!); return; }
         _list = result.Value;
-        // the panel the address asks for: the same service and permission as the panel's own part; no id or an unknown one shows no panel and no error
-        if (Ids.TryParse(c.Query(TablePanel<WordRow>.Query), out var openId) && await c.Run(readOne, openId) is { Ok: true } one) _open = one.Value;
+        // the row the address asks for, when it is one of the rows on the page: the same service and permission as the part; no id or another one opens nothing and is no error
+        if (Ids.TryParse(c.Query(TablePanel<WordRow>.Query), out var openId) && _list.Words.Items.Any(w => w.Id == openId)
+            && await c.Run(readOne, openId) is { Ok: true } one) _open = one.Value;
     }
 
     /// <summary>A value of the address without control characters (the service refuses them), trimmed and cut to <paramref name="max"/>.</summary>
@@ -71,14 +82,13 @@ public sealed class WordsPage(ListWords readList, ReadWord readOne) : Page
     }
 
     /// <summary>The address of this list with its search and topic kept (and a cursor, for the next page).</summary>
-    private string Address(string? topic, string? after, bool panel = false, bool sort = true)
+    private string Address(string? topic, string? after, bool sort = true)
     {
         var parts = new List<string>(3);
         if (_query.Length > 0) parts.Add("q=" + Uri.EscapeDataString(_query));
         if (topic is not null) parts.Add("topic=" + Uri.EscapeDataString(topic));
         if (sort && (_sort != WordsQuery.ByIndonesian || _descending)) { parts.Add(TableSort.SortField + "=" + _sort); parts.Add(TableSort.DirField + "=" + (_descending ? "desc" : "asc")); }
         if (after is not null) parts.Add("after=" + Uri.EscapeDataString(after));
-        if (panel) parts.Add(TablePanel<WordRow>.Query + "=");
         return parts.Count == 0 ? "/words" : "/words?" + string.Join('&', parts);
     }
 
@@ -95,7 +105,7 @@ public sealed class WordsPage(ListWords readList, ReadWord readOne) : Page
             new TopicChips(_list.Topics, _topic, slug => Address(slug, null))).Class("table-bar-head");
         var shown = new El(Tag.Div, new Say("table.shown", ("n", _list.Words.Items.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))), new Pager(_list.Words.Next is { } next ? Address(_topic, next) : null)).Class("table-foot-row");
         var openId = _open?.Word.Id;
-        page.Add(new Table<WordRow>(_list.Words.Items, Columns(), "words.empty.title")
+        page.Add(new Table<WordRow>(_list.Words.Items, Columns, "words.empty.title")
         {
             LabelKey = "words.title",
             Explorer = true,
@@ -103,13 +113,16 @@ public sealed class WordsPage(ListWords readList, ReadWord readOne) : Page
             Key = "words",
             Head = bar,
             Foot = shown,
-            // a click on a row shows the word beside the list (script); the link of the Indonesian word is the way without it
-            Panel = new TablePanel<WordRow>("/words/", "/panel", static r => r.Id) { IsOpen = r => r.Id == openId },
+            // a click on a row folds its details open under it (script; the part answers them alone); the chevron is the link to the same address, which is the way without script
+            Panel = new TablePanel<WordRow>("/words/", "/panel", static r => r.Id)
+            {
+                IsOpen = r => r.Id == openId,
+                Under = new TableUnder<WordRow>(Address(_topic, _after), (ref Html h, WordRow _) => WordDetails.Write(ref h, _open!)),
+            },
             Empty = empty,
-            // the speaker of every row in the same place; the place left of it is for the strength mark (learning step)
+            // the speaker of every row in the same place, left of the chevron
             Actions = static (ref Html h, WordRow r) => new SpeakButton(r.Indonesian, "id-ID") { Rate = 0.9 }.Write(ref h),
         });
-        if (_open is { } word) page.Add(WordPanel.Build(word, Address(_topic, _after)));
         page.Add(new El(Tag.P, new LinkButton("/words/sources", "words.sources", ButtonKind.Quiet) { IconName = Ic.Info }));
     }
 }

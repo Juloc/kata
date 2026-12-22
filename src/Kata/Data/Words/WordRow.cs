@@ -13,7 +13,7 @@ public sealed record WordFormRow(string Form, string Kind, string BaseWord, stri
 public sealed record WordAnswerRow(Guid Id, DateTimeOffset At, string Given, bool Correct, Base.Core.Rating Rating);
 
 /// <summary>
-/// The word with what the side panel shows (part of speech, topic, difficulty and the forms), the Indonesian answers that count, and the caller's own: the newest answers (newest first) and when the word comes again (null for a new word).
+/// The word with what its details show (part of speech, topic, difficulty and the forms), the Indonesian answers that count, and the caller's own: the newest answers (newest first) and when the word comes again (null for a new word).
 /// </summary>
 public sealed record WordDetail(WordRow Word, string PartOfSpeech, int Difficulty, IReadOnlyList<WordFormRow> Forms, IReadOnlyList<string> Accepted, IReadOnlyList<WordAnswerRow> Answers, DateTimeOffset? NextReview);
 

@@ -1,5 +1,12 @@
 # State (hand-over, 2026-12-13 23:10)
 
+## Word list (2026-12-22, branch `feat/words-fold`, on top of `feat/learn-card`)
+
+`/words` uses base's details under the row (`TablePanel.Under`, decision 882); `WordDetails.cs` replaces the side panel. `?panel=<id>` opens a row that is on the shown page of the list; a word on another page opens nothing. No example sentence (the app holds none). Tests: `tests/Kata.Tests/WordsPageTests.cs`. Built and tested by GitHub only.
+
+- Base: `SpeakButton` is written hidden and shown by its script, so no room is held for it; a phone row on `/words` still grows from 57 to 63 px while loading (walk of 2026-12-22: shift 0.049, limit 0.05). Base has no place for a state tag at the end of a phone row, so the mark stands after the German word.
+
+
 ## Learning card (2026-12-22, branch `feat/learn-card`)
 
 Base 2.0.1-dev.69. The scheduler is base's `Fsrs` (`Base.Core`); Kata's copy is gone. The golden masters (`tests/Kata.Tests/Learning/FsrsTests.cs`) keep their numbers. `/learn` uses base's `LearnCard`, `RateButtons` and `IntervalText`; the page takes base's centred column by `Layout("learn stack")` (base has no page layout of its own for this). Tests: `tests/Kata.Tests/LearnPagesTests.cs`. Built and tested by GitHub only, not on the owner's machine.
@@ -16,7 +23,6 @@ Everything a person does is a tool: reads, `check_answer`, `rate_card`, `undo_re
 
 - The two undo tools are not on the AI tools page (base), so a plain access token cannot call them; the hub can, and the person has Undo on "what my AI did".
 - Reviews written before migration 009 cannot be taken back (`review.no_undo`).
-- Missing UI (not built): the strength mark in the word list and the person's answers in the word panel (the services give both now).
 
 ## Before (2026-12-13 23:10)
 
@@ -45,7 +51,6 @@ Everything a person does is a tool: reads, `check_answer`, `rate_card`, `undo_re
 - No release while any stopgap is in the app (owner). v0.1.0 = online learning; the repo becomes public then, after a privacy check of the whole history.
 
 ## Earlier notes
-
 
 Branch `build/words` (slices 1 to 3 of `PLAN.md`), merged with `build/learning`. Base copy is 2.0.0-dev.68; v2.0.0 is released and is synced after this lands in `dev`.
 
