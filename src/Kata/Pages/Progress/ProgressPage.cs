@@ -89,10 +89,10 @@ public sealed class ProgressPage(ReadProgress read, ReadLearnerSettings settings
         Column<ProblemWord>[] columns =
         [
             new("progress.col.word", static (ref Html h, ProblemWord r) => { h.Open(Tag.Strong); h.Text(r.Indonesian); h.Close(Tag.Strong); })
-                { Link = static (ref Html h, ProblemWord r) => h.SetUrl(Attr.Href, "/words?panel=", r.WordId) },
+                { Width = ColumnWidth.Medium, Link = static (ref Html h, ProblemWord r) => h.SetUrl(Attr.Href, "/words?panel=", r.WordId) },
             new("progress.col.german", static (ref Html h, ProblemWord r) => h.Text(r.German)),
             new("progress.col.confused", static (ref Html h, ProblemWord r) => h.Text(r.ConfusedWith is { } w ? Named(w) : "–"))
-                { PhoneText = r => r.ConfusedWith is { } w ? confused.Replace("{word}", Named(w), StringComparison.Ordinal) : "" },
+                { OwnLine = true, PhoneText = r => r.ConfusedWith is { } w ? confused.Replace("{word}", Named(w), StringComparison.Ordinal) : "" },
             new("progress.col.wrong", static (ref Html h, ProblemWord r) => Badge.OfText(Num(r.Wrong) + "×", BadgeKind.Danger).Write(ref h)) { Width = ColumnWidth.Narrow },
             new("progress.col.last", static (ref Html h, ProblemWord r) =>
             {
@@ -100,7 +100,7 @@ public sealed class ProgressPage(ReadProgress read, ReadLearnerSettings settings
                 if (r.LastWrong == today) h.T("fmt.today");
                 else if (r.LastWrong == today.AddDays(-1)) h.T("fmt.yesterday");
                 else h.ShortDate(r.LastWrong);
-            }) { PhoneHide = true, Width = ColumnWidth.Medium },
+            }) { PhoneHide = true, Width = ColumnWidth.Narrow },
         ];
         return new Table<ProblemWord>(_n.Problems, columns, "progress.problems.none")
         {
@@ -115,16 +115,19 @@ public sealed class ProgressPage(ReadProgress read, ReadLearnerSettings settings
 
     private static string Named(ConfusedWord w) => w.Indonesian + " (" + w.German + ")";
 
+    // one bar with every mark as a part of it, the total beside it and each mark's count in the legend. Base's donut is not used: its legend breaks in a column as narrow as this one on a wide screen
     private IComponent Words(ref Html h)
     {
+        var s = _n.Strength;
         ChartSeries[] series =
         [
-            ChartSeries.Keyed("progress.strong", tone: "ok"), ChartSeries.Keyed("progress.learning", colour: 0),
-            ChartSeries.Keyed("progress.problem", tone: "danger"), ChartSeries.Keyed("progress.new", tone: "neutral"),
+            Mark(h, "progress.strong", s.Strong, "ok"), Mark(h, "progress.learning", s.Learning, ""),
+            Mark(h, "progress.problem", s.Problem, "danger"), Mark(h, "progress.new", s.New, "neutral"),
         ];
-        var s = _n.Strength;
-        return new Chart("words", series, [new ChartPoint(h.Plain("progress.words"), [s.Strong, s.Learning, s.Problem, s.New])]) { TitleKey = "progress.words", Kind = ChartKind.Donut };
+        return new Chart("words", series, [new ChartPoint(Num(s.Total), [s.Strong, s.Learning, s.Problem, s.New])]) { TitleKey = "progress.words", Kind = ChartKind.BarsHorizontalStacked, Height = 100 };
     }
+
+    private static ChartSeries Mark(in Html h, string key, int count, string tone) => new(h.Plain(key) + " " + Num(count), Tone: tone);
 
     private IComponent Next(ref Html h)
     {

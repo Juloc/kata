@@ -287,7 +287,7 @@ public class ProgressTests
         Assert.Contains(mine.Indonesian, page);
         Assert.Contains("table-panel", page);
         Assert.Contains("ch-bar", page);
-        Assert.Contains("ch-donut", page);
+        Assert.Contains("ch-bars-h", page);
         Assert.Contains("href=\"/learn\"", page);
         Assert.DoesNotContain(theirs.Id.ToString(), page);
         var seenByB = await Page(kit, sessionB);

@@ -2,7 +2,7 @@
 
 ## Progress page (2026-12-22, branch `feat/progress-page`, on `feat/progress-data`)
 
-`/progress` (`Pages/Progress/ProgressPage.cs`) is the owner's approved draft with base's `NumberStrip`, `Chart`, `Table` (explorer) and `MainSide`. **Missing in base** (C-14): a goal line in a chart (the days that reached the goal are a series of their own), the value above a bar, a single share bar (the shares are a donut; a stacked bar stops short of its end), and groups of people for the family block, which would go at the end of the side column.
+`/progress` (`Pages/Progress/ProgressPage.cs`) is the owner's approved draft with base's `NumberStrip`, `Chart`, `Table` (explorer) and `MainSide`. **Missing in base** (C-14): a goal line in a chart (the days that reached the goal are a series of their own), the value above a bar, a share bar that fills its width (the stacked bar stops short of its end, as every base chart leaves room above), a donut whose legend holds in a narrow column (`Chart.css` stacks it by the window, not by the panel), and groups of people for the family block, which would go at the end of the side column.
 
 ## Progress data (2026-12-22, branch `feat/progress-data`)
 

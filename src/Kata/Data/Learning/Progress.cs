@@ -7,7 +7,11 @@ public sealed record ConfusedWord(Guid WordId, string Indonesian, string German)
 public sealed record ProblemWord(Guid WordId, string Indonesian, string German, int Wrong, DateOnly LastWrong, ConfusedWord? ConfusedWith);
 
 /// <summary>How many of the published words have which mark for the person (the marks of <c>list_words</c>); <see cref="New"/> are the words not started.</summary>
-public sealed record StrengthCounts(int Strong, int Learning, int Problem, int New);
+public sealed record StrengthCounts(int Strong, int Learning, int Problem, int New)
+{
+    /// <summary>All published words.</summary>
+    public int Total => Strong + Learning + Problem + New;
+}
 
 /// <summary>
 /// The person's progress. <see cref="Remembered"/> is a share from 0 to 1 and an estimate, null without cards. <see cref="MinutesPerDay"/> is the mean over the last 28 days, <see cref="DaysLearnt"/> the days of them with an answer.
