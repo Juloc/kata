@@ -14,14 +14,22 @@ words.topic.all = All
 words.col.indonesian = Indonesian
 words.col.german = German
 words.col.topic = Topic
+words.col.state = State
+words.state.new = New
+words.state.learning = Learning
+words.state.strong = Strong
+words.state.problem = Problem
+words.also = Also right
+words.next = Next time
+words.next.due = Due now
+words.answers = Your answers
+words.answers.none = None yet
+words.answers.count = {right} right, {wrong} wrong
+words.answers.last = Last {n}: {right} right, {wrong} wrong
 words.empty.title = No words yet
 words.empty.text = As soon as there are words, they stand here.
 words.none.title = Nothing found
 words.none.text = No word matches the search or the topic.
-words.pos = Part of speech
-words.difficulty = Difficulty
-words.level = Level {n}
-words.forms = Forms
 words.sources = Where the words come from
 
 # sources and licence

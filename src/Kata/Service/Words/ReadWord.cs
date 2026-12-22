@@ -5,7 +5,7 @@ using Kata.Logic.Learning;
 namespace Kata.Words;
 
 /// <summary>
-/// One word with its part of speech, difficulty, forms and accepted answers, and the caller's own strength, answers and next review (DATA-03): what the panel beside the list shows. An id that is no published word is "not found".
+/// One word with its part of speech, difficulty, forms and accepted answers, and the caller's own strength, answers and next review (DATA-03): what the details under a row of the list show. An id that is no published word is "not found".
 /// </summary>
 [Tool]
 public sealed class ReadWord : Service<Guid, WordDetail>

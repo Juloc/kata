@@ -14,14 +14,22 @@ words.topic.all = Alle
 words.col.indonesian = Indonesisch
 words.col.german = Deutsch
 words.col.topic = Thema
+words.col.state = Stand
+words.state.new = Neu
+words.state.learning = Lernt
+words.state.strong = Sitzt
+words.state.problem = Problem
+words.also = Auch richtig
+words.next = Nächstes Mal
+words.next.due = Jetzt fällig
+words.answers = Deine Antworten
+words.answers.none = Noch keine
+words.answers.count = {right} richtig, {wrong} falsch
+words.answers.last = Letzte {n}: {right} richtig, {wrong} falsch
 words.empty.title = Noch keine Wörter
 words.empty.text = Sobald Wörter da sind, stehen sie hier.
 words.none.title = Nichts gefunden
 words.none.text = Kein Wort passt zur Suche oder zum Thema.
-words.pos = Wortart
-words.difficulty = Schwierigkeit
-words.level = Stufe {n}
-words.forms = Formen
 words.sources = Woher die Wörter kommen
 
 # Quellen und Lizenz
