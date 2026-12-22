@@ -55,5 +55,5 @@ public sealed record LearnCard(Guid WordId, bool IsNew, string Prompt, ResponseM
 /// <summary>The next card, or <see cref="Done"/> when nothing is left today. <see cref="Left"/> counts the cards of the plan that are still open, this one included.</summary>
 public sealed record NextCardResult(bool Done, LearnCard? Card, int Left);
 
-/// <summary>Today's numbers. <see cref="Days"/> are the days (in the person's time zone) with a review in the last 35 days, oldest first.</summary>
-public sealed record TodayNumbers(int Due, int New, int DoneToday, int MinutesToday, int GoalMinutes, IReadOnlyList<DateOnly> Days);
+/// <summary>Today's numbers. <see cref="Days"/> are the days (in the person's time zone) with a review in the last 35 days, oldest first. <see cref="AboutMinutes"/> is an estimate for the words that are due or new (0 when there are none).</summary>
+public sealed record TodayNumbers(int Due, int New, int DoneToday, int MinutesToday, int GoalMinutes, IReadOnlyList<DateOnly> Days, int AboutMinutes);
