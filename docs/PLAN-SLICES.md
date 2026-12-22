@@ -27,7 +27,7 @@ Branch `build/lessons`. Files: `content/lessons/*.json`, `Logic/Lessons/*`, `Ser
 
 - Three lessons as JSON files in the repository, embedded like the starter words: `aussprache` (c, j, ng, ny, sy, kh, e, each with 2 example words from the starter words), `zahlen` (satu … sepuluh) and `begruessung` (halo, selamat pagi/siang/sore/malam, terima kasih, sama-sama, apa kabar, baik). Steps are `see` (text plus speaker), `hear` (speaker only, choose from four), `choose` and `type`.
 - `006_lessons.sql`: `lesson_done (person, slug, done_at)`, unique on (person, slug).
-- Pages `/lessons/{slug}`: one step per request. The state is in the form (step number), so it works without script. Speech uses `Components/Speak/`. The last step writes `lesson_done`.
+- Pages `/lessons/{slug}`: one step per request. The state is in the form (step number), so it works without script. Speech uses base's `SpeakButton`. The last step writes `lesson_done`.
 - Service `ReadLessons` gives slug, title, minutes and whether it is done, for the tiles on Heute.
 - **Done:** check green. Every step of each lesson is walked once (add the pages to `scripts/walkthrough-pages.txt`). Screenshots at 375 and 1440, light and dark, go to the chief. The look still needs the owner's yes.
 

@@ -39,7 +39,7 @@ internal static class WordPanel
 
     private sealed class Foot(string text) : IComponent
     {
-        public void Write(ref Html h) { h.Open(Tag.Div); h.Class("cluster"u8); new SpeakButton(text, "id-ID").Write(ref h); h.Close(Tag.Div); }
+        public void Write(ref Html h) { h.Open(Tag.Div); h.Class("cluster"u8); new SpeakButton(text, "id-ID") { Rate = 0.9 }.Write(ref h); h.Close(Tag.Div); }
     }
 
     /// <param name="closeHref">The list without the panel: the address of the close link (the script closes without a page change).</param>

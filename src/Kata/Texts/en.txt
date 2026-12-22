@@ -24,8 +24,6 @@ words.level = Level {n}
 words.forms = Forms
 words.sources = Where the words come from
 
-# the speaker (a stopgap until base has a speech part)
-
 # sources and licence
 sources.title = Sources
 sources.sub = Where the words come from and under which licence.

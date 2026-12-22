@@ -9,7 +9,7 @@ namespace Kata.Lessons;
 /// <summary>The speaker of a word, as a part for the frame of the page.</summary>
 internal sealed class Speaker(string text) : IComponent
 {
-    public void Write(ref Html h) => new SpeakButton(text, "id-ID").Write(ref h);
+    public void Write(ref Html h) => new SpeakButton(text, "id-ID") { Rate = 0.9 }.Write(ref h);
 }
 
 /// <summary>

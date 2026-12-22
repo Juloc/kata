@@ -12,7 +12,7 @@ internal sealed class Speaker(string text, bool on) : IComponent
     public void Write(ref Html h)
     {
         if (!on) return;
-        new SpeakButton(text, "id-ID").Write(ref h);
+        new SpeakButton(text, "id-ID") { Rate = 0.9 }.Write(ref h);
     }
 }
 
