@@ -6,14 +6,13 @@ using Kata.Words;
 
 namespace Kata.Learn;
 
-/// <summary>The speaker of a word and the quiet line for a device without the voice; nothing when the person switched the voice off in the settings.</summary>
+/// <summary>The speaker of a word (base SpeakButton, with its own quiet no-voice line); nothing when the person switched the voice off in the settings.</summary>
 internal sealed class Speaker(string text, bool on) : IComponent
 {
     public void Write(ref Html h)
     {
         if (!on) return;
-        SpeakButton.Write(ref h, text);
-        new SpeakHint().Write(ref h);
+        new SpeakButton(text, "id-ID") { Rate = 0.9 }.Write(ref h);
     }
 }
 

@@ -107,9 +107,8 @@ public sealed class WordsPage(ReadWords readList, ReadWord readOne) : Page
             Panel = new TablePanel<WordRow>("/words/", "/panel", static r => r.Id) { IsOpen = r => r.Id == openId },
             Empty = empty,
             // the speaker of every row in the same place; the place left of it is for the strength mark (learning step)
-            Actions = static (ref Html h, WordRow r) => SpeakButton.Write(ref h, r.Indonesian),
+            Actions = static (ref Html h, WordRow r) => new SpeakButton(r.Indonesian, "id-ID") { Rate = 0.9 }.Write(ref h),
         });
-        page.Add(new SpeakHint());
         if (_open is { } word) page.Add(WordPanel.Build(word, Address(_topic, _after)));
         page.Add(new El(Tag.P, new LinkButton("/words/sources", "words.sources", ButtonKind.Quiet) { IconName = Ic.Info }));
     }
