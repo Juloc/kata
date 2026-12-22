@@ -111,7 +111,7 @@ public class ToolDoorTests
         var tools = body.GetProperty("result").GetProperty("tools").EnumerateArray()
             .ToDictionary(t => t.GetProperty("name").GetString()!, t => t.GetProperty("annotations"));
 
-        string[] reads = ["list_lessons", "list_sources", "list_words", "next_card", "read_learner_settings", "read_today", "read_word"];
+        string[] reads = ["list_lessons", "list_sources", "list_words", "next_card", "read_learner_settings", "read_progress", "read_today", "read_word"];
         string[] writes = ["check_answer", "mark_lesson_done", "rate_card", "save_learner_settings", "undo_review", "unmark_lesson"];
         Assert.Empty(reads.Concat(writes).Except(tools.Keys));      // base's own tools (read_person_settings, ...) are listed beside them
         foreach (var name in reads.Concat(writes))
@@ -123,7 +123,7 @@ public class ToolDoorTests
 
         // without "all" only the main tools are listed
         var main = await Door(kit, token, new { jsonrpc = "2.0", id = 2, method = "tools/list" });
-        Assert.Equal(["check_answer", "list_words", "next_card", "rate_card", "read_today"],
+        Assert.Equal(["check_answer", "list_words", "next_card", "rate_card", "read_progress", "read_today"],
             main.GetProperty("result").GetProperty("tools").EnumerateArray().Select(t => t.GetProperty("name").GetString()!).Order(StringComparer.Ordinal));
     }
 

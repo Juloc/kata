@@ -2,6 +2,8 @@
 
 read_today = Shows the person's day: words due, new words left today, the daily goal and the learning days of the last weeks.
 
+read_progress = Shows words learnt, the estimated share remembered, minutes per day and the problem words with their reasons. Also how many words are strong, learning, problem or new, and how many cards become due on each of the next 7 days. remembered is 0 to 1 and an estimate; minutesByDay is the last 28 days, oldest first, today last; dueByDay starts with today.
+
 list_words = Lists words by search in German or Indonesian or by topic, with the person's strength for each (new, learning, strong, problem), one page at a time.
 list_words.search = Part of the German or the Indonesian word.
 list_words.topic = The slug of a topic, as the answer lists them under "topics". Leave it out for all topics.
