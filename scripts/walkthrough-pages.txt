@@ -56,6 +56,9 @@
 /
 /learn
 /progress
+# the widget "Heute dran" (SHELL-04), both sizes
+/widgets/today?size=1x1
+/widgets/today?size=2x1
 # the three lessons (slice 5): the first step of each; the walk through every step is the test LessonPageTests
 /lessons/aussprache
 /lessons/zahlen

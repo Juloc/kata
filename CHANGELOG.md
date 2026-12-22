@@ -4,6 +4,7 @@ Versions follow SemVer. The version stands in `Directory.Build.props`.
 
 ## Unreleased
 
+- JulOS can show Kata as a widget, "Heute dran": how many words are due and new today; in the wide size also about how many minutes they take and the daily goal. A click opens learning.
 - The word list shows how well each word sits (New, Learning, Strong, Problem). A click or tap on a word opens its details right under it: topic and part of speech, other right answers, when it comes again and how often you got it right and wrong. There is no panel at the side any more; difficulty and word forms are no longer shown.
 - Learning looks new: the card stands in the middle of the page, also on a wide screen, the answer field and the choices stand below it, and Hard, Good and Easy are large buttons that say when the word comes back.
 - The four places Heute, Lernen, Wörter and Fortschritt; the 570 starter words with 25 topics, a searchable word list with topic chips, a speaker button and the sources page. The start app's example list is gone.

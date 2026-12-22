@@ -94,6 +94,7 @@ today.goal_line = {minutes} von {goal} Minuten
 today.lessons = Lektionen
 today.lesson_done = Fertig
 today.lesson_new = Neu
+today.widget_none = Alles gelernt
 
 # Lernen (learn.)
 learn.title = Lernen

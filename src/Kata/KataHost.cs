@@ -24,6 +24,8 @@ public static class KataHost
         Migrations = [Migrations],
         Description = new Localized("Learn Indonesian from German, a few minutes a day.", "Indonesisch aus dem Deutschen lernen, ein paar Minuten am Tag."),
         Icon = "book",
+        // the widget "Heute dran" for the desk and a phone's home (SHELL-04): a part of the app at /widgets/today (Pages/Home/TodayWidget.cs)
+        Widgets = [new("today", new Localized("Due today", "Heute dran"), [WidgetSize.Small, WidgetSize.Wide], Kata.Home.TodayWidget.Address, "words.read")],
         // the menu: the four places of Kata, and the settings at the foot (and in the person menu)
         Places =
         [

@@ -94,6 +94,7 @@ today.goal_line = {minutes} of {goal} minutes
 today.lessons = Lessons
 today.lesson_done = Done
 today.lesson_new = New
+today.widget_none = All learnt
 
 # Learn (learn.)
 learn.title = Learn

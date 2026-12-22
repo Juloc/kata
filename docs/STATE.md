@@ -1,5 +1,11 @@
 # State (hand-over, 2026-12-13 23:10)
 
+## Widget "Heute dran" (2026-12-22, branch `feat/widget-today`)
+
+`/widgets/today` (`Pages/Home/TodayWidget.cs`), sizes 1x1 and 2x1, announced in `/api/about`; tests `tests/Kata.Tests/TodayWidgetTests.cs`. The tile is one link that opens in a new tab (the desk's frame may not navigate the desk). Built and tested by GitHub only.
+
+- **Base lacks:** a description for a widget (`WidgetInfo` has a name only); a way for a widget to open a window of the desk without script.
+
 ## Word list (2026-12-22, branch `feat/words-fold`, on top of `feat/learn-card`)
 
 `/words` uses base's details under the row (`TablePanel.Under`, decision 882); `WordDetails.cs` replaces the side panel. `?panel=<id>` opens a row that is on the shown page of the list; a word on another page opens nothing. No example sentence (the app holds none). Tests: `tests/Kata.Tests/WordsPageTests.cs`. Built and tested by GitHub only.
