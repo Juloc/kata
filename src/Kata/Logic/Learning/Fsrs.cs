@@ -32,9 +32,8 @@ public static class Fsrs
         ArgumentNullException.ThrowIfNull(state);
         options ??= new SchedulingOptions();
 
-        var elapsedDays = state.LastReviewed is null ? 0d : Math.Max(0d, (reviewedAt - state.LastReviewed.Value).TotalDays);
         var currentStability = Math.Max(0.1d, state.Stability);
-        var retrievability = state.LastReviewed is null ? 0d : Math.Pow(0.9d, elapsedDays / currentStability);
+        var retrievability = Retrievability(state, reviewedAt);
         var difficultyDelta = rating switch
         {
             Rating.Again => 1.2d,
@@ -65,6 +64,14 @@ public static class Fsrs
             state.Lapses + (rating == Rating.Again && state.Reps > 0 && !IsRelearning(state, options) ? 1 : 0),
             state.Reps + 1,
             reviewedAt);
+    }
+
+    /// <summary>The estimated chance (0 to 1) that the answer of this card is still known at <paramref name="at"/>; 0 for a card never reviewed. The one formula of the scheduler and of the progress numbers.</summary>
+    public static double Retrievability(CardState state, DateTimeOffset at)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (state.LastReviewed is not { } last) return 0d;
+        return Math.Pow(0.9d, Math.Max(0d, (at - last).TotalDays) / Math.Max(0.1d, state.Stability));
     }
 
     /// <summary>

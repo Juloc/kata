@@ -1,8 +1,14 @@
 # State (hand-over, 2026-12-13 23:10)
 
+## Progress data (2026-12-22, branch `feat/progress-data`)
+
+`ReadProgress` (tool `read_progress`, main) gives the progress page its numbers for the caller; the page is not built (its look is not approved). Rules in `Service/Learning/ReadProgress.cs`: learnt = card in state `review`; remembered = mean FSRS retrievability now; minutes = the last 28 days one by one and their mean; strength counts as `list_words`; due cards of the next 7 days (overdue count today); problem word = 3 or more wrong answers in 28 days (the draft plan says 6). No new index. Tests: `tests/Kata.Tests/ProgressTests.cs`, **not run locally** (queue); the GitHub run is their first.
+
+- **Not built: the family's learning days** (`ReadFamilyDays`). base 2.0.1-dev.68 has no group of people: no group or household table, no claim that names one (`users` holds only roles), and no read of "the people of my group" with their names (`ListPeople` is admin only and everybody; `HubPeople` gives id and `sub`, no name). Needed from base: the membership and that read.
+
 ## Tool door (2026-12-22, branch `feat/ai-tools`, on top of `fix/kata-speak-base`)
 
-Everything a person does is a tool: reads, `check_answer`, `rate_card`, `undo_review` (new), `mark_lesson_done`/`unmark_lesson`, `save_learner_settings`; `read_progress` comes with the progress page. `ReadWords`, `ReadSources`, `ReadLessons` are now `ListWords`, `ListSources`, `ListLessons` (a tool's name is its class name). Tests: `tests/Kata.Tests/ToolDoorTests.cs`.
+Everything a person does is a tool: reads, `check_answer`, `rate_card`, `undo_review` (new), `mark_lesson_done`/`unmark_lesson`, `save_learner_settings`; `ReadWords`, `ReadSources`, `ReadLessons` are now `ListWords`, `ListSources`, `ListLessons` (a tool's name is its class name). Tests: `tests/Kata.Tests/ToolDoorTests.cs`.
 
 - The two undo tools are not on the AI tools page (base), so a plain access token cannot call them; the hub can, and the person has Undo on "what my AI did".
 - Reviews written before migration 009 cannot be taken back (`review.no_undo`).
