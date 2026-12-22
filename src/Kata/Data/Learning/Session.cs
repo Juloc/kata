@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Base.Core;
 using Kata.Logic.Learning;
 
@@ -40,8 +41,11 @@ public sealed record RateCardInput(Guid WordId, Guid ClientEventId, string Given
     }
 }
 
-/// <summary>The card to show: no answer in it. <see cref="Options"/> has four texts for a choice and none for typing. <see cref="ClientEventId"/> is fresh for this showing and goes back with the answer.</summary>
-public sealed record LearnCard(Guid WordId, bool IsNew, string Prompt, ResponseMode Mode, IReadOnlyList<string> Options, Guid ClientEventId);
+/// <summary>
+/// The card to show: no answer is named in it. <see cref="Options"/> has four texts for a choice and none for typing. They are for the page only and never in JSON: the right one of the four is the Indonesian word of the exercise,
+/// and what a tool answers never holds it. <see cref="ClientEventId"/> is fresh for this showing and goes back with the answer.
+/// </summary>
+public sealed record LearnCard(Guid WordId, bool IsNew, string Prompt, ResponseMode Mode, [property: JsonIgnore] IReadOnlyList<string> Options, Guid ClientEventId);
 
 /// <summary>The next card, or <see cref="Done"/> when nothing is left today. <see cref="Left"/> counts the cards of the plan that are still open, this one included.</summary>
 public sealed record NextCardResult(bool Done, LearnCard? Card, int Left);

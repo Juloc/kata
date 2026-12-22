@@ -1,0 +1,23 @@
+# What a model reads about each tool of Kata (TOOL-01): the key is the tool's name, "tool.argument" describes one argument. English only.
+
+read_today = Shows the person's day: words due, new words left today, the daily goal and the learning days of the last weeks.
+
+list_words = Lists words by search in German or Indonesian or by topic, with the person's strength for each (new, learning, strong, problem), one page at a time.
+list_words.search = Part of the German or the Indonesian word.
+list_words.topic = The slug of a topic, as the answer lists them under "topics". Leave it out for all topics.
+list_words.after = The "next" value of the previous page. Leave it out for the first page.
+list_words.limit = How many words at most on this page.
+list_words.sort = indonesian (the default), german or topic.
+list_words.descending = True for the reverse order.
+list_words.english = True to sort topics by their English name, else by the German one.
+
+read_word = Shows one word: German, Indonesian, accepted answers, forms, topic, and the person's own answers and next review. In the answers the rating is 0 again, 1 hard, 2 good, 3 easy; the id of an answer is what undo_review takes. Never use it on the word of the current exercise before the person has answered.
+read_word.id = The id of the word, as list_words answers it.
+
+list_lessons = Lists the guided lessons and which the person has finished.
+
+list_sources = Lists where the words come from and their licences.
+
+next_card = Gives the next exercise of the person's session: the German word and the kind of answer; never the answer itself. Ask the person for the Indonesian word, then call check_answer with wordId, their answer and clientEventId. mode 1 is a new or weak word, mode 2 a stronger one; in both the person types or says the word. done is true when nothing is left today.
+
+read_learner_settings = Shows the person's settings: new words per day, daily goal, voice.

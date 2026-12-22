@@ -4,7 +4,7 @@ using Base.Service;
 namespace Kata.Learning;
 
 /// <summary>The person's settings for learning; the defaults (10 new words, 10 minutes, voice on at the normal rate) until they save.</summary>
-[NoTool("the settings are a page of the app")]
+[Tool]
 public sealed class ReadLearnerSettings : Service<None, LearnerSettings>
 {
     public override ServiceInfo Info => new(Op.Read, "words.read");

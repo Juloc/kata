@@ -7,8 +7,9 @@ namespace Kata.Learning;
 /// <summary>
 /// The next card of today's session, as an exercise without its answer and with a fresh <c>ClientEventId</c> (Guid v7). The order is that of <see cref="SessionOrder.Plan"/>: overdue, due, problem words, then new
 /// words up to what is left of the person's daily limit. A new word has no card row yet; its card is made by its first review. A word whose answer cannot be hidden in an exercise is left out. The choices of a card are the same on every call until it is answered.
+/// As a tool the answer of this service holds no Indonesian text at all (the choices are left out of the JSON, see <see cref="LearnCard"/>): the model never sees the solution.
 /// </summary>
-[NoTool("a session of learning is run by the pages of the app")]
+[Tool]
 public sealed class NextCard(Zones zones, TimeProvider clock) : Service<None, NextCardResult>
 {
     public override ServiceInfo Info => new(Op.Read, "words.read");

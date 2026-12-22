@@ -5,8 +5,8 @@ using Kata.Logic.Lessons;
 namespace Kata.Lessons;
 
 /// <summary>The three lessons in their order, each with whether the caller has finished it (for the tiles on Heute and the lesson page).</summary>
-[NoTool("the tiles of the lessons are shown on a page of the app")]
-public sealed class ReadLessons : Service<None, IReadOnlyList<LessonRow>>
+[Tool]
+public sealed class ListLessons : Service<None, IReadOnlyList<LessonRow>>
 {
     public override ServiceInfo Info => new(Op.Read, "words.read");
 

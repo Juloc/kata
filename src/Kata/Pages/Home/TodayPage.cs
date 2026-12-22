@@ -59,7 +59,7 @@ public sealed class TodayPage(ReadToday read) : Page
         page.Add(new Card("today.days",
             new El(Tag.P, new Say("today.days_count", ("n", _n.Days.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)))).Class("today-count"),
             new Muted("today.days_note")));
-        // the lesson tiles: a later step (slice 5) adds them here from ReadLessons
+        // the lesson tiles: a later step (slice 5) adds them here from ListLessons
         page.Add(new Card("today.progress", new TodayFacts(_n)));
     }
 }

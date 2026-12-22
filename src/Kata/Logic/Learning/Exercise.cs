@@ -15,6 +15,10 @@ public static class ExerciseMaker
     /// <summary>A card with fewer than 2 reps or a stability under 3 days is chosen from four; a stronger card is typed.</summary>
     public static bool IsChoice(CardState s) => s.Reps < 2 || s.Stability < 3;
 
+    /// <summary>The mark of a word for one person: <c>new</c> (never answered), <c>problem</c> (a leech, <see cref="SessionOrder.LeechLapses"/>), <c>learning</c> (still chosen from four, <see cref="IsChoice"/>), else <c>strong</c>.</summary>
+    public static string StrengthOf(int reps, double stability, int lapses) =>
+        reps == 0 ? "new" : lapses >= SessionOrder.LeechLapses ? "problem" : IsChoice(new CardState(stability, 5, default, lapses, reps)) ? "learning" : "strong";
+
     /// <summary>
     /// The exercise of the word. A choice has the right answer and three distractors, from the same topic first, then the same part of speech, then any, and never an answer that counts for the word or a word with the same German.
     /// The result goes through <see cref="ExerciseSafety.Validate"/>; a choice that is not safe (or has too few distractors) becomes a typed exercise. Null when even the typed exercise
