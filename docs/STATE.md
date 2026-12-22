@@ -1,5 +1,9 @@
 # State (hand-over, 2026-12-13 23:10)
 
+## Learning card (2026-12-22, branch `feat/learn-card`)
+
+Base 2.0.1-dev.69. The scheduler is base's `Fsrs` (`Base.Core`); Kata's copy is gone. The golden masters (`tests/Kata.Tests/Learning/FsrsTests.cs`) keep their numbers.
+
 ## Tool door (2026-12-22, branch `feat/ai-tools`, on top of `fix/kata-speak-base`)
 
 Everything a person does is a tool: reads, `check_answer`, `rate_card`, `undo_review` (new), `mark_lesson_done`/`unmark_lesson`, `save_learner_settings`; `read_progress` comes with the progress page. `ReadWords`, `ReadSources`, `ReadLessons` are now `ListWords`, `ListSources`, `ListLessons` (a tool's name is its class name). Tests: `tests/Kata.Tests/ToolDoorTests.cs`.

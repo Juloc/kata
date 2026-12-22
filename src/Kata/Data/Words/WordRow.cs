@@ -10,7 +10,7 @@ public sealed record TopicRow(string Slug, string NameDe, string NameEn, int Cou
 public sealed record WordFormRow(string Form, string Kind, string BaseWord, string Prefix, string Suffix, string Meaning);
 
 /// <summary>One answer the person gave to a word. <paramref name="Id"/> is the review (what <c>undo_review</c> takes).</summary>
-public sealed record WordAnswerRow(Guid Id, DateTimeOffset At, string Given, bool Correct, Kata.Logic.Learning.Rating Rating);
+public sealed record WordAnswerRow(Guid Id, DateTimeOffset At, string Given, bool Correct, Base.Core.Rating Rating);
 
 /// <summary>
 /// The word with what the side panel shows (part of speech, topic, difficulty and the forms), the Indonesian answers that count, and the caller's own: the newest answers (newest first) and when the word comes again (null for a new word).

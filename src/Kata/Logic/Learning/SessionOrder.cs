@@ -1,4 +1,6 @@
 // Stopgap: learning module, to be handed to base when piano needs it.
+using Base.Core;
+
 namespace Kata.Logic.Learning;
 
 /// <summary>A card as the session sees it. IsProblem comes from the problem-word rules (leech from 6 lapses, see <see cref="SessionOrder.LeechLapses"/>).</summary>
