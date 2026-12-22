@@ -3,7 +3,34 @@ nav.today = Today
 nav.learn = Learn
 nav.words = Words
 nav.progress = Progress
-coming.text = This comes in the next step.
+
+progress.practise = Practise problem words
+progress.empty.title = Nothing to show yet
+progress.empty.text = After your first answer you see here how it is going.
+progress.learnt = words learnt
+progress.remembered = remembered, estimated
+progress.average = a day on average
+progress.minutes_value = {n} min
+progress.minutes = Minutes a day
+progress.goal_hit = Daily goal reached ({minutes} min)
+progress.goal_under = Under the daily goal
+progress.problems = Problem words
+progress.problems.none = No problem words
+progress.problems.none_text = No word was wrong three times in the last 4 weeks.
+progress.col.word = Word
+progress.col.german = German
+progress.col.confused = Confused with
+progress.col.wrong = Wrong
+progress.col.last = Last
+progress.confused_with = confused with {word}
+progress.words = Your words
+progress.strong = Strong
+progress.learning = Still learning
+progress.problem = Problem
+progress.new = Still new
+progress.next = What is due next
+progress.due = Words that come back that day
+progress.today = Today
 
 # the word list
 words.title = Words

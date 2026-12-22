@@ -1,8 +1,12 @@
-# State (hand-over, 2026-12-13 23:10)
+# State (hand-over, 2026-12-22)
+
+## Progress page (2026-12-22, branch `feat/progress-page`, on `feat/progress-data`)
+
+`/progress` (`Pages/Progress/ProgressPage.cs`) is the owner's approved draft with base's `NumberStrip`, `Chart`, `Table` (explorer) and `MainSide`. **Missing in base** (C-14): a goal line in a chart (the days that reached the goal are a series of their own), the value above a bar, a single share bar (the shares are a donut; a stacked bar stops short of its end), and groups of people for the family block, which would go at the end of the side column.
 
 ## Progress data (2026-12-22, branch `feat/progress-data`)
 
-`ReadProgress` (tool `read_progress`, main) gives the progress page its numbers for the caller; the page is not built (its look is not approved). Rules in `Service/Learning/ReadProgress.cs`: learnt = card in state `review`; remembered = mean FSRS retrievability now; minutes = the last 28 days one by one and their mean; strength counts as `list_words`; due cards of the next 7 days (overdue count today); problem word = 3 or more wrong answers in 28 days (the draft plan says 6). No new index. Tests: `tests/Kata.Tests/ProgressTests.cs`, **not run locally** (queue); the GitHub run is their first.
+`ReadProgress` (tool `read_progress`, main) gives the progress page its numbers for the caller; the page is built on `feat/progress-page` (above). Rules in `Service/Learning/ReadProgress.cs`: learnt = card in state `review`; remembered = mean FSRS retrievability now; minutes = the last 28 days one by one and their mean; strength counts as `list_words`; due cards of the next 7 days (overdue count today); problem word = 3 or more wrong answers in 28 days (the draft plan says 6). No new index. Tests: `tests/Kata.Tests/ProgressTests.cs`, **not run locally** (queue); the GitHub run is their first.
 
 - **Not built: the family's learning days** (`ReadFamilyDays`). base 2.0.1-dev.68 has no group of people: no group or household table, no claim that names one (`users` holds only roles), and no read of "the people of my group" with their names (`ListPeople` is admin only and everybody; `HubPeople` gives id and `sub`, no name). Needed from base: the membership and that read.
 

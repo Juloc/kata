@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Base.Accounts;
 using Base.Core;
 using Base.Data;
@@ -12,7 +14,7 @@ using Npgsql;
 
 namespace Kata.Tests;
 
-/// <summary>The numbers of the progress page (<see cref="ReadProgress"/>), by the service and by the tool door.</summary>
+/// <summary>The numbers of the progress page (<see cref="ReadProgress"/>), by the service and by the tool door, and the page itself.</summary>
 public class ProgressTests
 {
     private sealed class At(DateTimeOffset now) : TimeProvider
@@ -246,6 +248,65 @@ public class ProgressTests
         Assert.Equal(ReadProgress.MaxProblems, p.Problems.Count);
         Assert.All(p.Problems, x => Assert.Equal(200, x.Wrong));
         Assert.InRange(trips, 1, 2);
+    }
+
+    /// <summary>The page as the server writes it (nothing of a script runs here), inside its budget.</summary>
+    private static async Task<string> Page(AppKit kit, string session)
+    {
+        using var response = await kit.Client.SendAsync(kit.Get("/progress", session));
+        Assert.True(response.IsSuccessStatusCode, response.StatusCode.ToString());
+        var counts = response.Headers.GetValues("X-Base-Counts").Single();
+        var budget = response.Headers.GetValues("X-Base-Budget").Single();
+        foreach (var name in new[] { "calls", "trips" })
+            Assert.True(Count(counts, name) <= Count(budget, name), $"{name}: {counts} over {budget}");
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.True(Encoding.UTF8.GetByteCount(html) <= 100_000, $"{html.Length} characters of HTML");
+        return html;
+    }
+
+    private static int Count(string header, string name) => int.Parse(Regex.Match(header, name + @"=(\d+)").Groups[1].Value, CultureInfo.InvariantCulture);
+
+    [Fact]
+    public async Task The_page_shows_figures_charts_and_the_problem_words_without_script_and_nothing_of_another_person()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (a, sessionA) = await kit.AddPersonAsync("Progress Page A", "member");
+        var (b, sessionB) = await kit.AddPersonAsync("Progress Page B", "member");
+        var words = await Words(kit, 3);
+        var (mine, other, theirs) = (words[0], words[1], words[2]);
+        var at = DateTimeOffset.UtcNow.AddMinutes(-5);
+        var cardA = await Card(kit, a, mine.Id, "review", 10);
+        // the answer of another word twice, so the page also asks which word was meant (its fourth trip)
+        foreach (var given in new[] { other.Answer, other.Answer, "x" }) await Review(kit, a, cardA, at, given, ms: 200_000);
+        var cardB = await Card(kit, b, theirs.Id, "review", 10);
+        for (var i = 0; i < 3; i++) await Review(kit, b, cardB, at, "x", ms: 200_000);
+
+        var page = await Page(kit, sessionA);
+
+        Assert.Contains("/words?panel=" + mine.Id, page);
+        Assert.Contains(mine.Indonesian, page);
+        Assert.Contains("table-panel", page);
+        Assert.Contains("ch-bar", page);
+        Assert.Contains("ch-donut", page);
+        Assert.Contains("href=\"/learn\"", page);
+        Assert.DoesNotContain(theirs.Id.ToString(), page);
+        var seenByB = await Page(kit, sessionB);
+        Assert.Contains("/words?panel=" + theirs.Id, seenByB);
+        Assert.DoesNotContain(mine.Id.ToString(), seenByB);
+    }
+
+    [Fact]
+    public async Task Without_an_answer_the_page_is_the_empty_state_with_the_way_to_learn()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var (_, session) = await kit.AddPersonAsync("Progress Page None", "member");
+
+        var page = await Page(kit, session);
+
+        Assert.Contains("class=\"empty\"", page);
+        Assert.Contains("href=\"/learn\"", page);
+        Assert.DoesNotContain("table-panel", page);
+        Assert.DoesNotContain("ch-body", page);
     }
 
     /// <summary><c>read_progress</c> through the tool door with an access token of the person.</summary>

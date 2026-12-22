@@ -43,3 +43,29 @@ insert into reviews (id, user_id, card, client_event_id, rating, given_answer, c
 select ('00000000-0000-7000-8000-0000000002' || lpad((c.n * 10 + d.ago)::text, 2, '0'))::uuid, c.user_id, c.id, ('00000000-0000-7000-8000-0000000003' || lpad((c.n * 10 + d.ago)::text, 2, '0'))::uuid, 3, '', true, 120000, now() - make_interval(days => d.ago), 'fsrs'
 from (select id, user_id, row_number() over (order by id) as n from cards where id::text like '00000000-0000-7000-8000-0000000001%') as c,
      (values (0), (1), (3), (6), (9)) as d(ago);
+
+-- A filled progress page (/progress) for the same person: cards of further starter words in all strengths, due over the next week, and answers over the last 28 days, some days without one, with a few words often wrong and mixed up with another word. Made-up values.
+insert into cards (id, user_id, word, due_at, difficulty, stability, reps, lapses, state, last_review_at)
+select ('00000000-0000-7000-8000-0000000004' || lpad(w.n::text, 2, '0'))::uuid, u.id, w.id,
+       now() + make_interval(days => (w.n * w.n % 7)::int), 5,
+       case when w.n % 3 = 0 then 1 else 12 end, 5, case when w.n <= 8 then 6 else 0 end,
+       case when w.n % 3 = 0 then 'learning' else 'review' end, now() - make_interval(days => (w.n % 5)::int)
+from (select id from users order by created_at limit 1) as u,
+     (select id, row_number() over (order by indonesian, id) as n from words) as w
+where w.n between 4 and 60;
+
+-- right answers: the time of the day in one answer, so the minutes differ and some days are over the daily goal
+insert into reviews (id, user_id, card, client_event_id, rating, given_answer, correct, ms, reviewed_at, scheduler)
+select gen_random_uuid(), c.user_id, c.id, gen_random_uuid(), 3, '', true, (4 + d.ago * 7 % 11) * 60000, now() - make_interval(days => d.ago), 'fsrs'
+from (select id, user_id from cards where id = '00000000-0000-7000-8000-000000000409') as c,
+     generate_series(0, 27) as d(ago)
+where d.ago not in (4, 11, 12, 20);
+
+-- wrong answers: five words, the first four answered twice and more with the answer of another word
+insert into reviews (id, user_id, card, client_event_id, rating, given_answer, correct, ms, reviewed_at, scheduler)
+select gen_random_uuid(), c.user_id, c.id, gen_random_uuid(), 1,
+       case when t.other is not null and g.i <= 2 then (select a.text from word_answers a join (select id, row_number() over (order by indonesian, id) as n from words) w on w.id = a.word where w.n = t.other and a.is_primary limit 1) else '' end,
+       false, 0, now() - make_interval(days => t.ago, mins => g.i), 'fsrs'
+from (values (4, 6, 20, 0), (5, 4, 21, 1), (6, 4, null, 2), (7, 3, 22, 3), (8, 3, 23, 8)) as t(n, times, other, ago)
+join cards c on c.id = ('00000000-0000-7000-8000-0000000004' || lpad(t.n::text, 2, '0'))::uuid
+cross join lateral generate_series(1, t.times) as g(i);
