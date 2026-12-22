@@ -1,3 +1,4 @@
+using Base.Core;
 using Kata.Logic.Learning;
 
 namespace Kata.Tests.Learning;

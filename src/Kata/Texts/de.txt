@@ -41,14 +41,22 @@ words.topic.all = Alle
 words.col.indonesian = Indonesisch
 words.col.german = Deutsch
 words.col.topic = Thema
+words.col.state = Stand
+words.state.new = Neu
+words.state.learning = Lernt
+words.state.strong = Sitzt
+words.state.problem = Problem
+words.also = Auch richtig
+words.next = Nächstes Mal
+words.next.due = Jetzt fällig
+words.answers = Deine Antworten
+words.answers.none = Noch keine
+words.answers.count = {right} richtig, {wrong} falsch
+words.answers.last = Letzte {n}: {right} richtig, {wrong} falsch
 words.empty.title = Noch keine Wörter
 words.empty.text = Sobald Wörter da sind, stehen sie hier.
 words.none.title = Nichts gefunden
 words.none.text = Kein Wort passt zur Suche oder zum Thema.
-words.pos = Wortart
-words.difficulty = Schwierigkeit
-words.level = Stufe {n}
-words.forms = Formen
 words.sources = Woher die Wörter kommen
 
 # Quellen und Lizenz
@@ -113,13 +121,13 @@ today.goal_line = {minutes} von {goal} Minuten
 today.lessons = Lektionen
 today.lesson_done = Fertig
 today.lesson_new = Neu
+today.widget_none = Alles gelernt
 
 # Lernen (learn.)
 learn.title = Lernen
 learn.new = Neu
 learn.review = Wiederholung
 learn.ask = Wie heißt das auf Indonesisch?
-learn.given = Deine Antwort
 learn.check = Prüfen
 learn.progress = {value} / {max}
 learn.keys_choose = Tasten 1 bis 4 wählen eine Antwort.
@@ -130,25 +138,11 @@ learn.you_said = Du hast geschrieben: {given}
 learn.answer_is = Die Antwort:
 learn.typo = Fast: {hint}
 learn.how = Wie ging es?
-learn.hard = Schwer
-learn.good = Gut
-learn.easy = Leicht
 learn.again_due = Du siehst das Wort wieder
 learn.next = Weiter
 learn.done_title = Für heute bist du fertig
 learn.done_text = Alle Karten für heute sind gelernt. Gut gemacht.
 learn.back = Zu Heute
-learn.in_soon = gleich
-learn.in_minutes_one = in 1 Minute
-learn.in_minutes = in {n} Minuten
-learn.in_hours_one = in 1 Stunde
-learn.in_hours = in {n} Stunden
-learn.in_days_one = in 1 Tag
-learn.in_days = in {n} Tagen
-learn.in_months_one = in 1 Monat
-learn.in_months = in {n} Monaten
-learn.in_years_one = in 1 Jahr
-learn.in_years = in {n} Jahren
 
 # Einstellungen zum Lernen (learner.)
 learner.title = Lernen

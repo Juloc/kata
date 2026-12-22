@@ -1,4 +1,5 @@
 // Stopgap: learning module, to be handed to base when piano needs it.
+using Base.Core;
 using Kata.Learning;
 
 namespace Kata.Logic.Learning;
