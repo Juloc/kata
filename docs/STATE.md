@@ -4,7 +4,7 @@
 
 `/words` uses base's details under the row (`TablePanel.Under`, decision 882); `WordDetails.cs` replaces the side panel. `?panel=<id>` opens a row that is on the shown page of the list; a word on another page opens nothing. No example sentence (the app holds none). Tests: `tests/Kata.Tests/WordsPageTests.cs`. Built and tested by GitHub only.
 
-- Base: `SpeakButton` is written hidden and shown by its script, so it has no room before; on `/words` the badge in the second line keeps the phone row high enough. Base has no place for a state tag at the end of a phone row, so the mark stands after the German word.
+- Base: `SpeakButton` is written hidden and shown by its script, so no room is held for it; a phone row on `/words` still grows from 57 to 63 px while loading (walk of 2026-12-22: shift 0.049, limit 0.05). Base has no place for a state tag at the end of a phone row, so the mark stands after the German word.
 
 ## Learning card (2026-12-22, branch `feat/learn-card`)
 
