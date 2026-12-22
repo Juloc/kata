@@ -9,7 +9,7 @@ namespace Kata.Lessons;
 /// <summary>The speaker of a word, as a part for the frame of the page.</summary>
 internal sealed class Speaker(string text) : IComponent
 {
-    public void Write(ref Html h) => SpeakButton.Write(ref h, text);
+    public void Write(ref Html h) => new SpeakButton(text, "id-ID").Write(ref h);
 }
 
 /// <summary>
@@ -89,7 +89,6 @@ public sealed class LessonPage(MarkLessonDone mark) : Page
             foreach (var w in step.Words!) items.Add(new El(Tag.Div, new El(Tag.Strong, new Text(w.Id)), new El(Tag.Span, new Text(w.De)).Class("muted"), new Speaker(w.Id)).Class("lesson-word"));
             items.Add(leave);
             page.Add(new Card(null, [.. items]));
-            page.Add(new SpeakHint());
             return;
         }
         var body = new List<IComponent> { new El(Tag.P, new T("lesson.q." + step.Kind)).Class("lesson-question") };
@@ -116,6 +115,5 @@ public sealed class LessonPage(MarkLessonDone mark) : Page
             body.Add(leave);
         }
         page.Add(new Card(null, [.. body]));
-        page.Add(new SpeakHint());
     }
 }

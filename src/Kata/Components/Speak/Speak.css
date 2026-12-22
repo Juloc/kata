@@ -1,5 +1,0 @@
-/* the speaker button of a word and the quiet hint (stopgap until base has a speech part, C-14) */
-.speak .icon { width: 1.1em; height: 1.1em; }
-.speak[hidden], .speak-hint[hidden] { display: none; }
-.speak-hint { margin: var(--space-2, .5rem) 0 0; font-size: .875rem; }
-.speak.speaking { color: var(--accent-ink, var(--accent)); }

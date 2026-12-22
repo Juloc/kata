@@ -25,8 +25,6 @@ words.forms = Formen
 words.sources = Woher die Wörter kommen
 
 # der Lautsprecher (Übergangslösung bis zum Sprach-Baustein der Basis)
-speak.label = Anhören
-speak.no_voice = Auf diesem Gerät gibt es keine indonesische Stimme. Installiere sie in den Spracheinstellungen des Geräts, dann kannst du die Wörter hören.
 
 # Quellen und Lizenz
 sources.title = Quellen
