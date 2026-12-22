@@ -38,10 +38,8 @@ public sealed class SettingsPage(ReadAiState readAi, ReadLearnerSettings readLea
         // an unreadable number becomes one the rules refuse, so its field is named with the others (FORM-02)
         var perDay = int.TryParse(form.Get("new_per_day").Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var a) ? a : 0;
         var goal = int.TryParse(form.Get("goal_minutes").Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var b) ? b : 0;
-        // the speaking rate has no field for now (nothing reads it): the stored value is kept as it is
-        var current = await c.Run(readLearner, default);
-        if (!current.Ok) return PageResult.Again(current.Error!);
-        var saved = await c.Run(saveLearner, new LearnerSettings(perDay, goal, form.Get("voice") == "1", current.Value.VoiceRate));
+        // the speaking rate has no field for now (nothing reads it): left out, so the stored value is kept as it is
+        var saved = await c.Run(saveLearner, new LearnerSettingsChange(perDay, goal, form.Get("voice") == "1"));
         return saved.Ok ? PageResult.Redirect("/settings", "settings.saved") : PageResult.From(saved.Error!);
     }
 

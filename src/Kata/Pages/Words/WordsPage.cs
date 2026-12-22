@@ -26,7 +26,7 @@ internal sealed class TopicChips(IReadOnlyList<TopicRow> topics, string? current
 /// The sources (the licence the words ask to be named under) are one link below the list.
 /// </summary>
 [Page("/words", "words.read")]
-public sealed class WordsPage(ReadWords readList, ReadWord readOne) : Page
+public sealed class WordsPage(ListWords readList, ReadWord readOne) : Page
 {
     private WordList _list = new(new Page<WordRow>([], null), []);
     private string _query = "";
@@ -51,9 +51,9 @@ public sealed class WordsPage(ReadWords readList, ReadWord readOne) : Page
 
     public override async ValueTask Load(PageContext c)
     {
-        _query = Clean(c.Query("q"), ReadWords.MaxSearch);
-        var topic = Clean(c.Query("topic"), ReadWords.MaxTopic + 1);
-        _topic = topic.Length is > 0 and <= ReadWords.MaxTopic ? topic : null;
+        _query = Clean(c.Query("q"), ListWords.MaxSearch);
+        var topic = Clean(c.Query("topic"), ListWords.MaxTopic + 1);
+        _topic = topic.Length is > 0 and <= ListWords.MaxTopic ? topic : null;
         (_sort, _descending) = TableSort.Parse(c.Query(TableSort.SortField), c.Query(TableSort.DirField), WordsQuery.SortKeys, WordsQuery.ByIndonesian, false);
         _after = string.IsNullOrEmpty(c.Query("after")) ? null : c.Query("after");
         var result = await c.Run(readList, new WordsQuery(_after, PageRequest.DefaultLimit, _query.Length == 0 ? null : _query, _topic, _sort, _descending, c.Caller?.Language == "en"));

@@ -5,7 +5,7 @@ using Kata.Learning;
 namespace Kata.Logic.Learning;
 
 /// <summary>
-/// The write of one review (SVC-01: it takes the transaction, never opens one). Every statement names the owner (DATA-03). The same <c>client_event_id</c> of a person writes one review: a repeat
+/// The write of one review and its undo (SVC-01: it takes the transaction, never opens one). Every statement names the owner (DATA-03). The same <c>client_event_id</c> of a person writes one review: a repeat
 /// changes nothing and gets the stored rating and answer back (see <see cref="Write"/>).
 /// </summary>
 public static class ReviewWrite
@@ -38,18 +38,21 @@ public static class ReviewWrite
         if (await Stored(tx, user, word, eventId, ct) is { } known) return known;
         if (await NotAllowed(tx, user, wordRow, now, dayStart, ct) is { } refused) return refused;
 
-        await tx.ExecAsync("""
+        // made or found, and locked either way in one statement, so two answers of one card (two devices) are written one after the other and an undo cannot take the card away in between
+        var card = (await tx.QueryAsync("""
             insert into cards (id, user_id, word, due_at) values ($1, $2, $3, $4)
-            on conflict (user_id, word, skill) do nothing
-            """, ct, Guid.CreateVersion7(), user, word, now);
-        // the row is locked, so two answers of one card (two devices) are written one after the other
-        var card = (await tx.QueryAsync("select id, word, difficulty, stability, due_at, reps, lapses, last_review_at from cards where user_id = $1 and word = $2 and skill = 'write' for update", Map, ct, user, word))[0];
+            on conflict (user_id, word, skill) do update set due_at = cards.due_at
+            returning id, word, difficulty, stability, due_at, reps, lapses, last_review_at
+            """, Map, ct, Guid.CreateVersion7(), user, word, now))[0];
         now = Micro(now);       // the database keeps microseconds: the answer of a repeat must equal the first answer
+        var review = Guid.CreateVersion7();
         var written = await tx.ExecAsync("""
-            insert into reviews (id, user_id, card, client_event_id, rating, given_answer, correct, ms, reviewed_at, scheduler)
-            values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+            insert into reviews (id, user_id, card, client_event_id, rating, given_answer, correct, ms, reviewed_at, scheduler,
+                prev_difficulty, prev_stability, prev_due_at, prev_reps, prev_lapses, prev_state, prev_last_review_at)
+            select $1, $2, c.id, $4, $5, $6, $7, $8, $9, $10, c.difficulty, c.stability, c.due_at, c.reps, c.lapses, c.state, c.last_review_at
+            from cards c where c.id = $3 and c.user_id = $2
             on conflict (user_id, client_event_id) do nothing
-            """, ct, Guid.CreateVersion7(), user, card.Id, eventId, (short)((int)rating + 1), given, correct, ms, now, Fsrs.Version);
+            """, ct, review, user, card.Id, eventId, (short)((int)rating + 1), given, correct, ms, now, Fsrs.Version);
         if (written == 0)       // another answer with this id was faster: it is the first, this is the repeat
             return await Stored(tx, user, word, eventId, ct) ?? throw new InvalidOperationException("The review that blocked this one is not there.");
 
@@ -59,7 +62,43 @@ public static class ReviewWrite
             update cards set difficulty = $3, stability = $4, due_at = $5, reps = $6, lapses = $7, state = $8, last_review_at = $9
             where id = $1 and user_id = $2
             """, ct, card.Id, user, next.Difficulty, next.Stability, next.Due, next.Reps, next.Lapses, next.Stability < 3 ? "learning" : "review", now);
-        return new ReviewOutcome(rating, correct, next.Due, false);
+        return new ReviewOutcome(rating, correct, next.Due, false) { Id = review };
+    }
+
+    /// <summary>The code of the error when a newer answer of the word exists, so this one cannot be taken back.</summary>
+    public const string NotNewest = "review.not_newest";
+
+    /// <summary>The code of the error when a review holds no state from before it (written before migration 009).</summary>
+    public const string NoUndo = "review.no_undo";
+
+    /// <summary>
+    /// Takes back one review of this person: the card gets back what it held before (stored with the review), and the review goes. A first review takes its card with it, so the word is new again. Null when done, else why
+    /// not: not found, <see cref="NotNewest"/> or <see cref="NoUndo"/>. The card is locked first, as for a write.
+    /// </summary>
+    public static async ValueTask<Error?> Undo(SqlTx tx, Guid user, Guid review, CancellationToken ct)
+    {
+        var cards = await tx.QueryAsync("select c.id from cards c where c.user_id = $1 and c.id = (select card from reviews where id = $2 and user_id = $1) for update", r => r.GetGuid(0), ct, user, review);
+        if (cards.Count == 0) return Error.NotFound();
+        var card = cards[0];
+        // read after the lock: the order of the answers of a card is the order of its reps (each review adds one), not of the clocks of two requests
+        var rows = await tx.QueryAsync("""
+            select r.prev_reps, exists (select 1 from reviews n where n.user_id = $1 and n.card = r.card and n.prev_reps > r.prev_reps)
+            from reviews r where r.id = $2 and r.user_id = $1
+            """, r => (Reps: r.IsDBNull(0) ? (int?)null : r.GetInt32(0), Newer: r.GetBoolean(1)), ct, user, review);
+        if (rows.Count == 0) return Error.NotFound();
+        if (rows[0].Reps is not { } reps) return Error.Conflict(NoUndo, "This answer is too old to be taken back.");
+        if (rows[0].Newer) return Error.Conflict(NotNewest, "Only the newest answer of a word can be taken back.");
+        if (reps == 0)
+        {
+            await tx.ExecAsync("delete from cards where id = $1 and user_id = $2", ct, card, user);       // its one review goes with it
+            return null;
+        }
+        await tx.ExecAsync("""
+            update cards c set difficulty = r.prev_difficulty, stability = r.prev_stability, due_at = r.prev_due_at, reps = r.prev_reps, lapses = r.prev_lapses, state = r.prev_state, last_review_at = r.prev_last_review_at
+            from reviews r where r.id = $3 and r.user_id = $2 and c.id = $1 and c.user_id = $2
+            """, ct, card, user, review);
+        await tx.ExecAsync("delete from reviews where id = $1 and user_id = $2", ct, review, user);
+        return null;
     }
 
     /// <summary>The code of the error when a word is neither due nor a new word within the day's limit.</summary>

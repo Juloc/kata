@@ -8,7 +8,7 @@ namespace Kata.Words;
 /// Shows each source with its words, licence (a link to the licence text) and attribution. Reads one small table, so the page stays at one call.
 /// </summary>
 [Page("/words/sources", "words.read")]
-public sealed class SourcesPage(ReadSources read) : Page
+public sealed class SourcesPage(ListSources read) : Page
 {
     private IReadOnlyList<SourceRow> _sources = [];
 

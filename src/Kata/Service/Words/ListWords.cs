@@ -1,5 +1,6 @@
 using Base.Core;
 using Base.Service;
+using Kata.Logic.Learning;
 using Npgsql;
 
 namespace Kata.Words;
@@ -7,22 +8,23 @@ namespace Kata.Words;
 /// <summary>
 /// One bounded page of the words in the order of the Indonesian word, by cursor (LIST-01: the rows after the last one seen, one more than asked, never a count over the rows), with the search in the
 /// Indonesian or the German word and the choice of a topic, and the topics with their counts for the chips. Rows and topics travel as ONE batch, so the page stays at one trip. The words are content of
-/// the app and belong to nobody, so no statement names an owner (DATA-03 is about a person's rows).
+/// the app and belong to nobody; each row carries the caller's own strength for the word (<see cref="ExerciseMaker.StrengthOf"/>), read from the caller's cards only (DATA-03).
 /// </summary>
-[NoTool("the word list is a page of the app; a model reads words through the learning step later")]
-public sealed class ReadWords : Service<WordsQuery, WordList>
+[Tool(Main = true)]
+public sealed class ListWords : Service<WordsQuery, WordList>
 {
     public override ServiceInfo Info => new(Op.Read, "words.read");
 
     // $1 limit, $2 the cursor's value of the sort key, $3 and $4 the rest of the cursor (the Indonesian word and the id), $5 the topic, $6 the search pattern, $7 whether this is the first page (no cursor),
-    // $8 whether the topic is sorted by its English name. The sort key and the way are one of six fixed texts (never taken from the request), so the statement is a constant: keyset paging per key (LIST-01).
+    // $8 whether the topic is sorted by its English name, $9 the person (for the strength of each word). The sort key and the way are one of six fixed texts (never taken from the request), so the statement is a constant: keyset paging per key (LIST-01).
     private static string Rows(string key, bool descending)
     {
         var dir = descending ? "desc" : "asc";
         var op = descending ? "<" : ">";
         return $"""
-            select w.id, w.indonesian, w.german, w.topic, coalesce(t.name_de, ''), coalesce(t.name_en, '')
+            select w.id, w.indonesian, w.german, w.topic, coalesce(t.name_de, ''), coalesce(t.name_en, ''), coalesce(c.reps, 0), coalesce(c.stability, 0), coalesce(c.lapses, 0)
             from words w left join topics t on t.slug = w.topic
+            left join cards c on c.user_id = $9 and c.word = w.id and c.skill = 'write'
             where w.status = 'published'
               and ($5::text is null or w.topic = $5)
               and ($6::text is null or w.indonesian ilike $6 escape '\' or w.german ilike $6 escape '\')
@@ -50,7 +52,8 @@ public sealed class ReadWords : Service<WordsQuery, WordList>
         order by t.position
         """;
 
-    private static WordRow Row(NpgsqlDataReader r) => new(r.GetGuid(0), r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3), r.GetString(4), r.GetString(5));
+    private static WordRow Row(NpgsqlDataReader r) => new(r.GetGuid(0), r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3), r.GetString(4), r.GetString(5),
+        ExerciseMaker.StrengthOf(r.GetInt32(6), r.GetDouble(7), r.GetInt32(8)));
 
     /// <summary>The text between percent signs, with the signs of the pattern itself taken literally.</summary>
     internal static string? Pattern(string? search) =>
@@ -94,7 +97,7 @@ public sealed class ReadWords : Service<WordsQuery, WordList>
         }
         var batch = c.Sql.Batch();
         var pattern = Pattern(c.In.Search);
-        var rows = batch.Add(RowSql[(sort, c.In.Descending)], Row, limit + 1, key, indonesian, id, string.IsNullOrEmpty(c.In.Topic) ? null : c.In.Topic, pattern, first, c.In.English);
+        var rows = batch.Add(RowSql[(sort, c.In.Descending)], Row, limit + 1, key, indonesian, id, string.IsNullOrEmpty(c.In.Topic) ? null : c.In.Topic, pattern, first, c.In.English, c.UserId);
         var topics = batch.Add(Topics, r => new TopicRow(r.GetString(0), r.GetString(1), r.GetString(2), r.GetInt32(3)), pattern);
         await batch.RunAsync(c.Ct);
         return new WordList(Page<WordRow>.From(rows.Items, limit, r => CursorOf(r, sort, c.In.English)), topics.Items);

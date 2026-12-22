@@ -149,7 +149,7 @@ public class StarterImportTests
         await using var scope = kit.App.Services.CreateAsyncScope();
         var request = scope.ServiceProvider.GetRequiredService<Base.Service.RequestScope>();
         await request.ResolveCallerAsync(token, CancellationToken.None);
-        return await request.Run(kit.App.Services.GetRequiredService<ReadWords>(), q, CancellationToken.None);
+        return await request.Run(kit.App.Services.GetRequiredService<ListWords>(), q, CancellationToken.None);
     }
 
     [Fact]
