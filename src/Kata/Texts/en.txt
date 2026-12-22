@@ -36,8 +36,11 @@ connect.scope.demo = Read the demo (the start app has nothing behind it; this on
 
 # the three short lessons
 lesson.aussprache.title = Pronunciation
+lesson.aussprache.line = c, j, ng, ny, sy, kh, e
 lesson.zahlen.title = Numbers 1 to 10
+lesson.zahlen.line = satu, dua, tiga …
 lesson.begruessung.title = Greetings
+lesson.begruessung.line = Selamat pagi …
 lesson.step_of = Step {n} of {total}
 lesson.next = Next
 lesson.check = Check
@@ -67,24 +70,22 @@ lesson.begruessung.evening = The greetings for afternoon and evening.
 lesson.begruessung.thanks = Thank you and the answer to it.
 lesson.begruessung.how = This is how you ask how someone is, and how you answer: "baik" means "good".
 # Today (today.)
-today.greeting = Hello
-today.count = {n} words for today
-today.split = {due} reviews, {new} new
+today.due_title = Due today
+today.word = word
+today.word_many = words
+today.split = {due} due · {new} new · about {minutes} minutes
+today.split_one = {due} due · {new} new · about {minutes} minute
 today.words = To the words
 today.start = Learn
+today.tap = Tap to learn
 today.none_title = All done for today
 today.none_text = Nothing is left. Come back tomorrow, or raise the new words per day in the settings.
+today.ring_label = Daily goal: {value} of {max} minutes
 today.goal = Daily goal
-today.ring_text = {value} min
-today.ring_label = {value} of {max} minutes
 today.goal_line = {minutes} of {goal} minutes
-today.days = Learning days
-today.days_count = {n} learning days
-today.days_note = In the last 5 weeks.
-today.progress = Today
-today.done_today = Answers
-today.minutes_today = Time spent
-today.minutes_unit = min
+today.lessons = Lessons
+today.lesson_done = Done
+today.lesson_new = New
 
 # Learn (learn.)
 learn.title = Learn
