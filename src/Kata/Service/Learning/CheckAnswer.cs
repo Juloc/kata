@@ -8,7 +8,7 @@ namespace Kata.Learning;
 /// Checks the answer of the person to the card of a word. A wrong answer is rated Again at once (the review is written; the same <c>ClientEventId</c> again changes nothing; a word that is not due and not a new word within today's limit is a Conflict, <see cref="ReviewWrite.NotDue"/>; for another word it is a Conflict, <see cref="ReviewWrite.EventOfOtherWord"/>); a right answer writes nothing yet,
 /// the person rates it with <see cref="RateCard"/>. The answer is shown here for the first time, after the person has answered. A written review is named in the answer, for <see cref="UndoReview"/>.
 /// </summary>
-[Tool]
+[Tool(Main = true)]
 public sealed class CheckAnswer(Zones zones, TimeProvider clock) : Service<CheckAnswerInput, CheckResult>
 {
     public override ServiceInfo Info => new(Op.Write, "learn.write") { Undo = typeof(UndoReview) };

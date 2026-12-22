@@ -119,6 +119,11 @@ public class ToolDoorTests
             Assert.True(hints.GetProperty("readOnlyHint").GetBoolean() == reads.Contains(name), name + " readOnlyHint");
             Assert.False(hints.GetProperty("destructiveHint").GetBoolean(), name + " destructiveHint");
         }
+
+        // without "all" only the main tools are listed
+        var main = await Door(kit, token, new { jsonrpc = "2.0", id = 2, method = "tools/list" });
+        Assert.Equal(["check_answer", "list_words", "next_card", "rate_card", "read_today"],
+            main.GetProperty("result").GetProperty("tools").EnumerateArray().Select(t => t.GetProperty("name").GetString()!).Order(StringComparer.Ordinal));
     }
 
     [Fact]

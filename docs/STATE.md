@@ -1,5 +1,15 @@
 # State (hand-over, 2026-12-13 23:10)
 
+## Tool door (2026-12-22, branch `feat/ai-tools`, on top of `fix/kata-speak-base`)
+
+Everything a person does is a tool: reads, `check_answer`, `rate_card`, `undo_review` (new), `mark_lesson_done`/`unmark_lesson`, `save_learner_settings`; `read_progress` comes with the progress page. `ReadWords`, `ReadSources`, `ReadLessons` are now `ListWords`, `ListSources`, `ListLessons` (a tool's name is its class name). Tests: `tests/Kata.Tests/ToolDoorTests.cs`.
+
+- The two undo tools are not on the AI tools page (base), so a plain access token cannot call them; the hub can, and the person has Undo on "what my AI did".
+- Reviews written before migration 009 cannot be taken back (`review.no_undo`).
+- Missing UI (not built): the strength mark in the word list and the person's answers in the word panel (the services give both now).
+
+## Before (2026-12-13 23:10)
+
 **`dev` now holds slices 1-5:** word list with the 570 starter words, the learning logic (FSRS, answer check, safety check), learning data and services, the pages Heute and Lernen with the learner settings, and the three lessons; the words review fixes 1-12 are in. **GitHub CI is green** on it (build, tests with database and page budgets, Docker image; run 49166285373). The repository is public (owner's yes in the coordinator's form, 13 Dec).
 
 **Not checked:** the pages were never looked at in a browser, and `base/tools/check.sh` (file rules, walkthrough at 375/1440, light/dark) has not run: the local queue gave tier 3 no slot tonight.

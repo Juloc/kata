@@ -10,7 +10,7 @@ namespace Kata.Words;
 /// Indonesian or the German word and the choice of a topic, and the topics with their counts for the chips. Rows and topics travel as ONE batch, so the page stays at one trip. The words are content of
 /// the app and belong to nobody; each row carries the caller's own strength for the word (<see cref="ExerciseMaker.StrengthOf"/>), read from the caller's cards only (DATA-03).
 /// </summary>
-[Tool]
+[Tool(Main = true)]
 public sealed class ListWords : Service<WordsQuery, WordList>
 {
     public override ServiceInfo Info => new(Op.Read, "words.read");

@@ -8,7 +8,7 @@ namespace Kata.Learning;
 /// Writes the review of a right answer with the rating of the person (Hard, Good or Easy) and the new state of the card, in one transaction. The answer is checked again here: one that is not right counts as
 /// Again whatever was sent. The same <c>ClientEventId</c> again writes nothing and returns the stored rating and answer (its due time is the card's now); for another word it is a Conflict, <see cref="ReviewWrite.EventOfOtherWord"/>. A word that is not due and not a new word within today's limit is a Conflict, <see cref="ReviewWrite.NotDue"/>.
 /// </summary>
-[Tool]
+[Tool(Main = true)]
 public sealed class RateCard(Zones zones, TimeProvider clock) : Service<RateCardInput, ReviewOutcome>
 {
     public override ServiceInfo Info => new(Op.Write, "learn.write") { Undo = typeof(UndoReview) };

@@ -9,7 +9,7 @@ namespace Kata.Learning;
 /// words up to what is left of the person's daily limit. A new word has no card row yet; its card is made by its first review. A word whose answer cannot be hidden in an exercise is left out. The choices of a card are the same on every call until it is answered.
 /// As a tool the answer of this service holds no Indonesian text at all (the choices are left out of the JSON, see <see cref="LearnCard"/>): the model never sees the solution.
 /// </summary>
-[Tool]
+[Tool(Main = true)]
 public sealed class NextCard(Zones zones, TimeProvider clock) : Service<None, NextCardResult>
 {
     public override ServiceInfo Info => new(Op.Read, "words.read");
