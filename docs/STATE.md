@@ -10,6 +10,12 @@
 
 - **Not built: the family's learning days** (`ReadFamilyDays`). base 2.0.1-dev.68 has no group of people: no group or household table, no claim that names one (`users` holds only roles), and no read of "the people of my group" with their names (`ListPeople` is admin only and everybody; `HubPeople` gives id and `sub`, no name). Needed from base: the membership and that read.
 
+## Heute, draft A (2026-12-22, branch `feat/today-card`)
+
+The page `/` is base parts only (`TodayPage.css` is gone): the card "Heute dran" as one link (number, due, new, estimated minutes: median of the last 50 timed answers, 20 s without any), the daily goal with its ring beside it on a wide screen, the lessons as tiles below. The learning days are off the page (the owner's choice); `read_today` keeps them. The family block of the draft comes after the lessons (another branch).
+
+- **Base lacks:** a large ring (`Ring` is 44 px, the draft's is 132 px with "4 von 10 min" inside); a link card with a large number (built from `ListRow` and `WidgetNumber`).
+
 ## Tool door (2026-12-22, branch `feat/ai-tools`, on top of `fix/kata-speak-base`)
 
 Everything a person does is a tool: reads, `check_answer`, `rate_card`, `undo_review` (new), `mark_lesson_done`/`unmark_lesson`, `save_learner_settings`; `ReadWords`, `ReadSources`, `ReadLessons` are now `ListWords`, `ListSources`, `ListLessons` (a tool's name is its class name). Tests: `tests/Kata.Tests/ToolDoorTests.cs`.

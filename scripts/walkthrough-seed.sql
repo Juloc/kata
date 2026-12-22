@@ -69,3 +69,7 @@ select gen_random_uuid(), c.user_id, c.id, gen_random_uuid(), 1,
 from (values (4, 6, 20, 0), (5, 4, 21, 1), (6, 4, null, 2), (7, 3, 22, 3), (8, 3, 23, 8)) as t(n, times, other, ago)
 join cards c on c.id = ('00000000-0000-7000-8000-0000000004' || lpad(t.n::text, 2, '0'))::uuid
 cross join lateral generate_series(1, t.times) as g(i);
+
+-- Two lessons finished (Heute shows tiles that are done and one that is new).
+insert into lesson_done (user_id, slug)
+select u.id, s.slug from (select id from users order by created_at limit 1) as u, (values ('aussprache'), ('zahlen')) as s(slug);
