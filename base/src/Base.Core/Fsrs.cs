@@ -1,5 +1,5 @@
-// Stopgap: learning module, to be handed to base when piano needs it.
-namespace Kata.Logic.Learning;
+// The learning scheduler, lifted from Kata so every app uses one copy (CODE-07). Pure logic: no clock, no storage.
+namespace Base.Core;
 
 public enum Rating { Again, Hard, Good, Easy }
 

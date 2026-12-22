@@ -1,5 +1,5 @@
 // Lernen: only an improvement (PAGE-01). The page works with plain forms; this adds the keys and measures the time of the answer.
-// Question: 1 to 4 choose a choice. Result: 1, 2, 3 rate Hard, Good, Easy; Enter rates Good (the Good button has the focus, so Enter works without this script too).
+// Question: 1 to 4 choose a choice. Result: 1, 2, 3 rate Hard, Good, Easy (base RateButtons); Good has the focus, so Enter rates it without this script; this keeps Enter on Good after the speaker was used.
 (function () {
   'use strict';
   var started = Date.now();
@@ -26,7 +26,7 @@
     }
     if (t && t.matches && t.matches('input[type="text"], input:not([type]), textarea')) return;
     if (question && /^[1-4]$/.test(e.key)) {
-      var b = question.querySelectorAll('.learn-choice')[Number(e.key) - 1];
+      var b = question.querySelectorAll('[data-choice]')[Number(e.key) - 1];
       if (b) { e.preventDefault(); b.click(); }
     } else if (result && /^[1-3]$/.test(e.key)) {
       var v = ['hard', 'good', 'easy'][Number(e.key) - 1];

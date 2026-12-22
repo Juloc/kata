@@ -32,7 +32,7 @@ public sealed record LearnerSettingsChange(int? NewPerDay = null, int? GoalMinut
 public sealed record CardRow(Guid Id, Guid Word, double Difficulty, double Stability, DateTimeOffset Due, int Reps, int Lapses, DateTimeOffset? LastReview);
 
 /// <summary>What one review did, as the caller needs it: the rating that counted, whether the answer was right, the next due time, and whether this was a repeat of an id that was already written.</summary>
-public sealed record ReviewOutcome(Kata.Logic.Learning.Rating Rating, bool Correct, DateTimeOffset Due, bool Repeated)
+public sealed record ReviewOutcome(Rating Rating, bool Correct, DateTimeOffset Due, bool Repeated)
 {
     /// <summary>The review this call wrote (what <c>undo_review</c> takes); none for a repeat, which wrote nothing, so undoing that call can never take something back.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

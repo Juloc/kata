@@ -1,5 +1,9 @@
 # State (hand-over, 2026-12-13 23:10)
 
+## Learning card (2026-12-22, branch `feat/learn-card`)
+
+Base 2.0.1-dev.69. The scheduler is base's `Fsrs` (`Base.Core`); Kata's copy is gone. The golden masters (`tests/Kata.Tests/Learning/FsrsTests.cs`) keep their numbers. `/learn` uses base's `LearnCard`, `RateButtons` and `IntervalText`; the page takes base's centred column by `Layout("learn stack")` (base has no page layout of its own for this). Tests: `tests/Kata.Tests/LearnPagesTests.cs`. Built and tested by GitHub only, not on the owner's machine.
+
 ## Heute, draft A (2026-12-22, branch `feat/today-card`)
 
 The page `/` is base parts only (`TodayPage.css` is gone): the card "Heute dran" as one link (number, due, new, estimated minutes: median of the last 50 timed answers, 20 s without any), the daily goal with its ring beside it on a wide screen, the lessons as tiles below. The learning days are off the page (the owner's choice); `read_today` keeps them. The family block of the draft comes after the lessons (another branch).
