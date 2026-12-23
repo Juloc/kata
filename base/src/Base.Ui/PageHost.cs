@@ -98,6 +98,8 @@ public static class PageHost
     public static IEndpointRouteBuilder MapPages(this IEndpointRouteBuilder endpoints, Func<Type, bool>? include, params Assembly[] assemblies)
     {
         include ??= static _ => true;
+        var given = endpoints;
+        endpoints = endpoints.MapGroup("").WithMetadata(BaseEndpoint.Mark);      // what is mapped here is one of base's endpoints
         var sp = endpoints.ServiceProvider;
         sp.VerifyServices();
         var assets = sp.GetRequiredService<Assets>();
@@ -131,7 +133,7 @@ public static class PageHost
             var runner = new PageRunner((sp, _) => new PartPage((Part)make(sp, null)), OwnFiles(assets, type), info, type.GetCustomAttribute<BudgetAttribute>() ?? new BudgetAttribute { IsDefault = true }, assets, texts, app, log, shell, errors, isPart: true, isWidget: type.IsAssignableTo(typeof(Widget)));
             endpoints.MapGet(info.Route, runner.GetAsync).ExcludeFromDescription();
         }
-        return endpoints;
+        return given;
     }
 
     /// <summary>
@@ -249,6 +251,15 @@ internal sealed class PageRunner(ObjectFactory make, string[] ownFiles, PageAttr
     internal static bool InDeskWindow(HttpContext ctx) =>
         OwnPlaces(ctx) && ctx.Request.Headers.TryGetValue("Sec-Fetch-Dest", out var dest) && dest.ToString() == "iframe"
         && ctx.Request.Headers.TryGetValue("Sec-Fetch-Site", out var site) && site.ToString() == "same-origin";
+
+    /// <summary>
+    /// Whether the page is shown in a frame of another origin that the app lets frame it (the hub's desk, decision 851): the browser says <c>Sec-Fetch-Dest: iframe</c> from another site and an ancestor is allowed. The phone shell has its own three buttons,
+    /// so such a page keeps its head but not its bottom bar of places (the class <c>hub-framed</c>, a phone width only); a direct visit never has it.
+    /// </summary>
+    internal static bool HubFramed(HttpContext ctx) =>
+        ctx.Request.Headers.TryGetValue("Sec-Fetch-Dest", out var dest) && dest.ToString() == "iframe"
+        && ctx.Request.Headers.TryGetValue("Sec-Fetch-Site", out var site) && site.ToString() is "same-site" or "cross-site"
+        && Base.Service.SecurityHeaders.AncestorsOf(ctx) is not null;
 
     private static bool OwnPlaces(HttpContext ctx) => ctx.RequestServices.GetService<DeskFrames>() is { OwnPlaces: true };
 
@@ -434,6 +445,16 @@ internal sealed class PageRunner(ObjectFactory make, string[] ownFiles, PageAttr
         }
         if (pc.Error is { } failed) { if (result.Answer is { } lostToFailure) await lostToFailure.DisposeAsync(); await Plain(ctx, failed, caller); return; }
 
+        // a button of a notification (decision 949): the page took the post, so the person goes back to where they pressed it, with the page's notice; a failed one (the form shown again, a refusal) changes nothing
+        string? back = null;
+        if (form.Get(NoticeButtons.IdField) is { Length: > 0 } pressedNotice && caller is not null && result is { SessionToken: null, StepToken: null, EndSession: false }
+            && (result.Which == PageResult.Kind.Redirect || result.Which == PageResult.Kind.Show && result.ShowStatus == StatusCodes.Status200OK))
+        {
+            if (long.TryParse(pressedNotice, NumberStyles.None, CultureInfo.InvariantCulture, out var notice) && ctx.RequestServices.GetService<INoticeAnswers>() is { } answers)
+                await answers.AnsweredAsync(scope, caller, notice, request.PathBase.Value + request.Path.Value, ct);
+            back = RequestChecks.LocalOrNull(form.Get(NoticeButtons.BackField)) ?? Bell.Address;
+        }
+
         switch (result.Which)
         {
             case PageResult.Kind.RedirectOut:
@@ -488,7 +509,8 @@ internal sealed class PageRunner(ObjectFactory make, string[] ownFiles, PageAttr
                 }
                 if (result.Hint is { } key && SetFor(ctx, caller).Has(key))
                     ctx.Response.Cookies.Append(Cookies.HintName(app, request.IsHttps), HintCookie.Encode(key, result.HintValues, result.HintAction, result.HintItem), Cookies.Options(request, HintAge));
-                if (RequestChecks.IsLocalPath(result.To!)) SeeOther(ctx, scope, result.To!, t0, t1);
+                if (back is not null) SeeOther(ctx, scope, back, t0, t1);
+                else if (RequestChecks.IsLocalPath(result.To!)) SeeOther(ctx, scope, result.To!, t0, t1);
                 else { SetCounts(ctx, scope, 0, t0, t1); await GoOn.WriteAsync(ctx, SetFor(ctx, caller), result.To!); }       // another server: a page that moves on, not a redirect a form-action would refuse
                 return;
 
@@ -602,6 +624,7 @@ internal sealed class PageRunner(ObjectFactory make, string[] ownFiles, PageAttr
                 b.Open(Tag.H1); b.Class("sr-only"u8); if (body.TitleKey is not null) b.T(body.TitleKey); else b.Text(body.TitleText!); b.Close(Tag.H1);
             }
             desk.Write(ref b, shell, scope, caller, here);
+            Hint.Of(hint).Write(ref b);      // the notice of the post that led here, also on the desk (decision 949: the answer to a notification's button)
         }
         else if (caller is not null && shell is not null)
         {
@@ -621,7 +644,7 @@ internal sealed class PageRunner(ObjectFactory make, string[] ownFiles, PageAttr
             ctx.Request.Cookies.TryGetValue(fromName, out var fromCookie);
             if (!inDesk && ShellFrame.PlaceToRemember(shell, scope, path, body.NamedPlace) is { } remember && remember != fromCookie && ctx.Request.Method == "GET")
                 ctx.Response.Cookies.Append(fromName, remember, Cookies.FromOptions(ctx.Request));
-            ShellFrame.Begin(ref b, shell, scope, caller, path, body.BackHref, body.NoBarTitle ? null : body.TitleKey, body.NoBarTitle ? null : body.TitleText, body.Badges, body.TopSlot, headItems, inDesk: inDesk, place: body.NamedPlace, bars: bars, toolbar: toolbar, from: fromCookie, headSlot: body.HeadSlotWanted, titleOnPhoneOnly: body.BarTitleOnPhoneOnly, searchInPage: body.SearchStays, fitTitle: body.FitTitle);
+            ShellFrame.Begin(ref b, shell, scope, caller, path, body.BackHref, body.NoBarTitle ? null : body.TitleKey, body.NoBarTitle ? null : body.TitleText, body.Badges, body.TopSlot, headItems, inDesk: inDesk, place: body.NamedPlace, bars: bars, toolbar: toolbar, from: fromCookie, headSlot: body.HeadSlotWanted, hubFramed: !inDesk && HubFramed(ctx), titleOnPhoneOnly: body.BarTitleOnPhoneOnly, searchInPage: body.SearchStays, fitTitle: body.FitTitle, sideSlot: body.SidePart, marks: MarksOf(body));
             if (body.Large || body.SearchStays || body.FitTitle) b.Use("c/PageOptions.css");
             if (ctx.Request.Query.ContainsKey(DeskPlaces.NoDesk)) b.Use("kit.js");     // kit.js takes ?nodesk=1 out of the address (decision 509); a plain page loads it only then (JulOS)
             Hint.Of(hint).Write(ref b);
@@ -636,7 +659,7 @@ internal sealed class PageRunner(ObjectFactory make, string[] ownFiles, PageAttr
             foreach (var c in body.Children)
             {
                 if (c is ActionBar) continue;
-                if (c is SettingsAreas areas) ShellFrame.AreaList(ref b, shell, scope, areas.Parent, admin: areas.Admin);
+                if (c is SettingsAreas areas) ShellFrame.AreaList(ref b, shell, scope, areas.Parent, admin: areas.Admin, inDesk: inDesk);
                 else c.Write(ref b);
             }
             b.Close(Tag.Div);
@@ -662,7 +685,7 @@ internal sealed class PageRunner(ObjectFactory make, string[] ownFiles, PageAttr
             if (frames.Count > 0) { ctx.Items[Base.Service.SecurityHeaders.FrameSrcKey] = frames; Base.Service.SecurityHeaders.Apply(ctx); }
         }
         PageDocument.WriteHead(new Html(head, set), body.TitleKey, body.TitleText, shell?.AppName, set, caller, assets, uses, (shell?.Installable ?? false) && !body.FramedBySelf, shell?.Look, ctx.Items[Base.Service.SecurityHeaders.StyleNonceKey] as string,
-            shell is { Dock: true } && caller is not null ? ctx.Items[Base.Service.SecurityHeaders.FrameKey] as string : null, shell?.DesignedIcons ?? false, body.Scheme);
+            shell is { Dock: true } && caller is not null ? ctx.Items[Base.Service.SecurityHeaders.FrameKey] as string : null, shell?.DesignedIcons ?? false, body.Scheme, shell?.KeyboardResizes ?? false);
         var t3 = Stopwatch.GetTimestamp();
 
         var bytes = head.WrittenCount + content.WrittenCount;
@@ -683,6 +706,15 @@ internal sealed class PageRunner(ObjectFactory make, string[] ownFiles, PageAttr
         writer.Write(head.WrittenSpan);
         writer.Write(content.WrittenSpan);
         await writer.FlushAsync(ctx.RequestAborted);
+    }
+
+    /// <summary>See <see cref="PageMarks"/>: asked of the parts that stand directly in the page (a table asks its head).</summary>
+    private static PageMarks MarksOf(PageBody body)
+    {
+        var marks = body is { NoHead: false, KeepsTitle: true } ? PageMarks.KeepsTitle : PageMarks.None;
+        foreach (var c in body.Children)
+            if (c is IMarksFrame part) marks |= part.Marks;
+        return marks;
     }
 
     /// <summary>
@@ -716,6 +748,7 @@ internal sealed class PageRunner(ObjectFactory make, string[] ownFiles, PageAttr
     {
         desktop.Symbols = ctx.RequestServices.GetService<IAppSymbols>();
         ctx.Items[Base.Service.SecurityHeaders.FrameSrcKey] = desktop.Origins;
+        if (desktop.MicrophoneOrigins is { Count: > 0 } microphone) ctx.Items[Base.Service.SecurityHeaders.MicrophoneForKey] = microphone;
         // a popup that an app's cross-site frame opens would lose its opener as soon as it reaches another origin: the desk lets its popups keep it (decision 759)
         ctx.Items[Base.Service.SecurityHeaders.OpenerKey] = "same-origin-allow-popups";
         var frames = ctx.RequestServices.GetService<DeskFrames>();
